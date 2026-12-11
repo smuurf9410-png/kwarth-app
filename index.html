@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EarthForce</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a calm field laboratory, precise and unhurried
+   IDEA an instrument bench: the live specimen fills the screen, the instruments sit on a rail at its edge
+   PICTURE the live simulation, full screen, driven by every slider with smooth transitions
+   COLOUR night-ink chrome around the scene; each phenomenon brings its own accent (lava, sea, aurora…)
+   TYPE Readex Pro for names and figures + IBM Plex Sans Arabic for text
+   LAYOUT laptop: scene fills the window, 360px control rail on the right edge (collapsible); phone: scene on top, controls as a bottom sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0f13);--ink:light-dark(#12161b,#e9edf1);--mut:light-dark(#5b6570,#98a3ae);--line:light-dark(#e3e6ea,#232a33);--pan:light-dark(#f4f6f8,#141920);--pan2:light-dark(#e6e9ee,#1f2630);--ac:#e4572e;--acs:color-mix(in srgb,var(--ac) 14%,transparent);--bar:#0b0e12}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bar);color:var(--ink);font:15px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,.disp{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;letter-spacing:-.01em}
+button{font-family:inherit}
+.app{position:fixed;inset:0;display:grid;grid-template-columns:360px minmax(0,1fr);transition:grid-template-columns .35s ease}
+.app.closed{grid-template-columns:0 minmax(0,1fr)}
+/* ── drawer ── */
+.drawer{background:var(--bg);overflow-y:auto;overflow-x:hidden;border-inline-end:1px solid var(--line);padding:14px 16px 24px;padding-top:max(14px,env(safe-area-inset-top,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px;scrollbar-width:thin}
+.app.closed .drawer{visibility:hidden}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;flex:none}
+.brand b{font:700 20px/1 "Readex Pro",sans-serif;letter-spacing:-.02em;direction:ltr}
+.brand span{display:block;font-size:12.5px;color:var(--mut);margin-top:3px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.chip{display:flex;align-items:center;gap:7px;min-height:38px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 13.5px "IBM Plex Sans Arabic",sans-serif;cursor:pointer;text-align:start;transition:background .15s,border-color .15s}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.chip:hover{border-color:var(--c)}
+.chip[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.chip[aria-pressed=true] i{background:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.ttl h1{margin:0;font-size:30px;line-height:1.1;font-weight:700}
+.ttl .en{font:500 13px "Readex Pro",sans-serif;color:var(--ac);direction:ltr;text-align:right;margin-top:2px}
+.ttl p{margin:6px 0 0;color:var(--mut);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.gauge{background:var(--pan);border-radius:12px;padding:14px}
+.gauge .v{font:700 34px/1.05 "Readex Pro",sans-serif;color:var(--ac);letter-spacing:-.02em}
+.gauge .l{font-size:13.5px;color:var(--mut);margin-top:4px}
+.sev{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:12px}
+.sev i{height:6px;border-radius:2px;background:var(--pan2);transition:background .3s}
+.sevl{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+.sevl b{color:var(--ink);font-weight:600}
+.note{font-size:13.5px;margin:8px 0 0;line-height:1.55}
+.lbl{font-size:13px;color:var(--mut);font-weight:600;margin-bottom:6px}
+.presets{display:flex;flex-wrap:wrap;gap:5px}
+.presets button{min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 13px "IBM Plex Sans Arabic",sans-serif;cursor:pointer}
+.presets button:hover{border-color:var(--ac);color:var(--ac)}
+.ctls{display:flex;flex-direction:column;gap:4px}
+.ctl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ctl label{font-size:14px;font-weight:500}
+.ctl output{font:600 13.5px "Readex Pro",sans-serif;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0;cursor:pointer;direction:rtl}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to left,var(--ac) var(--p,50%),var(--pan2) var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--pan2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ac)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--bg);border:3px solid var(--ac);margin-top:-7px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--ac)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rd{background:var(--bg);padding:9px 11px}
+.rd .k{font-size:12.5px;color:var(--mut);line-height:1.35}
+.rd .x{font:600 16px/1.3 "Readex Pro",sans-serif;margin-top:3px;overflow-wrap:anywhere}
+.rd .x small{font:500 12px "IBM Plex Sans Arabic",sans-serif;color:var(--mut);margin-inline-start:3px}
+.more{min-height:44px;border-radius:10px;border:1px solid var(--ac);background:var(--acs);color:var(--ink);font:600 14.5px "IBM Plex Sans Arabic",sans-serif;cursor:pointer}
+.dfoot{font-size:12px;color:var(--mut)}
+/* ── stage ── */
+.stage{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;background:#05070a;min-height:0}
+.view{position:relative;overflow:hidden;min-height:0}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.err{position:absolute;inset:auto 10px 10px 10px;color:#ffb4a2;font-size:13px}
+.tb{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px));padding-left:max(10px,env(safe-area-inset-left,0px));background:var(--bar);color:#e9edf1;flex-wrap:wrap}
+.tb .nm{font:600 15px "Readex Pro",sans-serif;margin-inline:6px auto;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.tb .nm i{width:10px;height:10px;border-radius:50%;background:var(--ac)}
+.tbtn{min-height:40px;min-width:40px;padding:0 13px;border-radius:9px;border:1px solid #2a323d;background:#151b23;color:#e9edf1;font:600 13.5px "IBM Plex Sans Arabic",sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tbtn:hover{background:#1e2630}
+.tbtn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.tbtn.pri:hover{filter:brightness(1.08)}
+.tbtn svg{width:18px;height:18px}
+.spd{display:flex;gap:3px}
+.spd .tbtn{padding:0 9px;font-family:"Readex Pro",sans-serif}
+.spd .tbtn[aria-pressed=true]{background:#e9edf1;color:#0b0e12;border-color:#e9edf1}
+/* ── knowledge overlay ── */
+.know{position:fixed;inset:0;background:rgba(4,6,9,.6);backdrop-filter:blur(3px);display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:max(24px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));z-index:10}
+.know[hidden]{display:none}
+.sheet{background:var(--bg);color:var(--ink);border-radius:18px;max-width:1120px;width:100%;padding:clamp(18px,3vw,36px);position:relative}
+.sheet .close{position:sticky;top:0;float:left;margin:-6px -6px 0 0;min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px "IBM Plex Sans Arabic",sans-serif;cursor:pointer;z-index:2}
+.sheet h2{font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin:0 0 12px}
+.sheet h3{font-size:17px;margin:0 0 6px}
+.kh{margin:0 0 22px}.kh h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05}.kh p{color:var(--mut);max-width:72ch;margin:8px 0 0;font-size:16px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--acs);color:var(--ac);font:700 14px/30px "Readex Pro",sans-serif;text-align:center}
+.steps b{display:block;font-weight:600;font-size:16px}
+.steps span{color:var(--mut);font-size:15px}
+.sci{display:flex;flex-direction:column;gap:10px}
+.eq{border-top:1px solid var(--line);padding-top:10px}
+.eq b{font-weight:600;font-size:15px}
+.eq code{display:block;font:500 15px/1.5 "Readex Pro",ui-monospace,monospace;direction:ltr;text-align:left;background:var(--pan);border-radius:8px;padding:8px 12px;margin:6px 0;overflow-x:auto;white-space:nowrap}
+.eq span{color:var(--mut);font-size:14px}
+.chart{background:var(--pan);border-radius:14px;padding:14px;margin-bottom:6px}
+.chart .fig{position:relative;height:230px}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+.chart .cap{font-size:13px;color:var(--mut);margin-top:6px}
+.blk{margin-top:34px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:start;font-size:13px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--ink)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font:600 15px "Readex Pro",sans-serif;white-space:nowrap;color:var(--ac)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.safe{background:var(--pan);border-radius:14px;padding:16px}
+.safe ul{margin:0;padding-inline-start:18px}
+.safe li{margin:6px 0;font-size:15px}
+.tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ac)}
+.ev{padding:14px 14px 0 0;position:relative;border-inline-start:1px solid var(--line)}
+.ev:first-child{border-inline-start:0}
+.ev::before{content:"";position:absolute;top:-7px;right:14px;width:12px;height:12px;border-radius:50%;background:var(--ac);border:2px solid var(--bg)}
+.ev .y{font:700 20px "Readex Pro",sans-serif;margin-top:6px}
+.ev b{display:block;font-weight:600;margin-top:2px}
+.ev p{margin:4px 0 0;color:var(--mut);font-size:14px;padding-inline-end:12px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin:0;padding:0;list-style:none}
+.facts li{padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+.kfoot{margin-top:28px;color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:980px){.g2{grid-template-columns:minmax(0,1fr)}.tl{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}}
+@media(max-width:760px){
+ .app,.app.closed{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 54%;transition:grid-template-rows .35s ease}
+ .app.closed{grid-template-rows:minmax(0,1fr) 0}
+ .drawer{grid-row:2;border-inline-end:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding-top:12px;padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
+ .stage{grid-row:1}
+ .tb .lbl2{display:none}
+ .tb .nm{font-size:14px}
+ .g3,.facts,.tl{grid-template-columns:minmax(0,1fr)}.ev{border-inline-start:0}
+ table{font-size:13px}th,td{padding:6px 5px}
+}
+@media(prefers-reduced-motion:reduce){.app{transition:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+ <aside class="drawer" id="drawer" aria-label="لوحة التحكم">
+  <div class="brand">
+   <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#1f6fb2"/><path d="M6 24c5-3 9 2 14-1s9-6 14-2v4c0 8-6 13-14 13S6 32 6 24z" fill="#3f8f4a"/><path d="M14 14l4 8 3-5 3 6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   <div><b>EarthForce</b><span>محاكي الكوارث والظواهر الطبيعية · 16 ظاهرة</span></div>
+  </div>
+  <div><div class="lbl">اختر الظاهرة</div><nav class="pick" id="rail" aria-label="الظواهر"></nav></div>
+  <div class="ttl"><h1 id="nm">الزلزال</h1><div class="en" id="en">Earthquake</div><p id="intro"></p></div>
+  <div class="gauge"><div class="v disp" id="bigv">—</div><div class="l" id="bigl"></div>
+   <div class="sev" id="sev"><i></i><i></i><i></i><i></i><i></i></div>
+   <div class="sevl"><span>مستوى الخطورة</span><b id="sevt">—</b></div>
+   <p class="note" id="note"></p></div>
+  <div><div class="lbl">سيناريوهات جاهزة</div><div class="presets" id="presets"></div></div>
+  <div><div class="lbl" style="display:flex;justify-content:space-between"><span>العوامل</span><button type="button" id="reset" style="border:0;background:none;color:var(--ac);font:600 13px 'IBM Plex Sans Arabic',sans-serif;cursor:pointer;padding:0">القيم الافتراضية</button></div><div class="ctls" id="ctls"></div></div>
+  <div><div class="lbl">النتائج المحسوبة</div><div class="reads" id="reads"></div></div>
+  <button type="button" class="more" id="more2">الشرح العلمي الكامل والمعادلات</button>
+  <div class="dfoot">نماذج تعليمية مبسطة من الأدبيات العلمية؛ لا تصلح للتنبؤ. المسافة: إيقاف/تشغيل · Enter: إطلاق الحدث.</div>
+ </aside>
+ <main class="stage">
+  <div class="view" id="view"><canvas id="cv" aria-label="مشهد المحاكاة"></canvas><div class="err" id="err" hidden></div></div>
+  <div class="tb">
+   <button type="button" class="tbtn" id="tog" aria-label="إظهار أو إخفاء اللوحة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="lbl2">اللوحة</span></button>
+   <div class="nm"><i></i><span id="nm2">الزلزال</span></div>
+   <div class="spd"><button type="button" class="tbtn" data-s="0.5">½×</button><button type="button" class="tbtn" data-s="1" aria-pressed="true">1×</button><button type="button" class="tbtn" data-s="2">2×</button></div>
+   <button type="button" class="tbtn" id="pause" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+   <button type="button" class="tbtn pri" id="trig">أطلق الحدث</button>
+   <button type="button" class="tbtn" id="more" aria-label="الشرح العلمي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg><span class="lbl2">الشرح</span></button>
+   <button type="button" class="tbtn" id="fs" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+ </main>
+</div>
+
+<div class="know" id="know" hidden role="dialog" aria-modal="true" aria-label="الشرح العلمي">
+ <div class="sheet">
+  <button type="button" class="close" id="kclose">إغلاق ✕</button>
+  <div class="kh"><h1 id="knm"></h1><p id="kintro"></p></div>
+  <div class="g2">
+   <div><h2>كيف تحدث</h2><ol class="steps" id="steps"></ol></div>
+   <div><h2>العلم خلف الأرقام</h2>
+    <div class="chart"><div class="lbl" id="ctitle"></div><div class="fig"><canvas id="cv2" aria-label="منحنى العلاقة"></canvas></div><div class="cap">النقطة تمثل قيمتك الحالية وتتحرك مع المنزلقات.</div></div>
+    <div class="sci" id="sci"></div></div>
+  </div>
+  <div class="blk"><h2 id="scT">المقياس</h2><div class="scroll"><table id="scale"></table></div></div>
+  <div class="blk"><h2>السلامة والاستعداد</h2><div class="g3" id="safe"></div></div>
+  <div class="blk"><h2>أحداث غيّرت فهمنا</h2><div class="tl" id="events"></div></div>
+  <div class="blk"><h2>حقائق قد لا تعرفها</h2><ul class="facts" id="facts"></ul></div>
+  <div class="kfoot">النماذج معادلات مبسطة مأخوذة من الأدبيات العلمية المذكورة بجانب كل معادلة، وأرقامها تقديرات تعليمية لا تصلح للتنبؤ أو اتخاذ قرارات الطوارئ. في حالة الطوارئ اتصل برقم الطوارئ المحلي (مثل 112 أو 911 أو 999 بحسب بلدك).</div>
+ </div>
+</div>
+<script>
+/* EarthForce – المحتوى العلمي لكل ظاهرة */
+window.CONTENT = {
+earthquake:{
+ name:'الزلزال', en:'Earthquake', group:'أرضية',
+ intro:'تتحرك الصفائح التكتونية بضعة سنتيمترات كل عام، لكن الاحتكاك يقفلها عند الصدوع فتتراكم الطاقة المرنة في الصخور لعقود أو قرون. حين يتجاوز الإجهاد مقاومة الصخر ينكسر فجأة، وتنطلق الطاقة موجاتٍ زلزالية تهز سطح الأرض.',
+ stages:[
+  ['تراكم الإجهاد','تنزلق الصفائح بمعدل 2–10 سم سنوياً بينما يبقى الصدع مقفلاً، فتنحني الصخور وتخزن طاقة مرنة كالنابض المضغوط (نظرية الارتداد المرن، ريد 1910).'],
+  ['التمزق عند البؤرة','يبدأ الكسر من نقطة واحدة تحت الأرض ثم ينتشر على سطح الصدع بسرعة 2–3 كم/ث. زلزال بقوة 9 قد يمزق أكثر من 1000 كم من الصدع خلال عدة دقائق.'],
+  ['الموجات الأولية P','موجات تضاغطية تدفع الصخر وتسحبه في اتجاه سيرها، سرعتها نحو 6.5 كم/ث في القشرة. تصل أولاً وتعبر الصخر والماء والهواء، وتُحدث هزة رأسية خفيفة.'],
+  ['الموجات الثانوية S','موجات قص أبطأ (نحو 3.7 كم/ث) لكنها أعنف، تهز الأرض جانبياً ولا تعبر السوائل. غيابها في الجهة المقابلة للأرض كشف أن اللب الخارجي سائل.'],
+  ['الموجات السطحية','موجات لاف ورايلي تسير على السطح نفسه؛ أبطأ من غيرها لكنها الأكبر سعة والأطول مدة، ولذلك تسبب معظم الدمار في المباني.'],
+  ['الهزات الارتدادية','تعيد القشرة توزيع الإجهاد فتتوالى الهزات لأسابيع أو سنوات. قانون باث: أكبر هزة ارتدادية أصغر بنحو 1.2 درجة من الهزة الرئيسية.']],
+ sci:[
+  ['طاقة الزلزال','log₁₀E = 1.5M + 4.8','E بالجول. زيادة درجة واحدة تعني طاقة أكبر بنحو 32 مرة، ودرجتان تعنيان نحو 1000 مرة.'],
+  ['العزم الزلزالي','M₀ = μ · A · D  ،  Mw = ⅔ log₁₀M₀ − 6.07','μ صلابة الصخر، A مساحة الصدع، D متوسط الإزاحة. مقياس العزم لا يتشبع كما يتشبع مقياس ريختر الأصلي.'],
+  ['طول التمزق والإزاحة (ويلز وكوبرسميث 1994)','log₁₀L = 0.69M − 3.22  ،  log₁₀D = 0.69M − 4.80','L طول الصدع بالكيلومتر، D متوسط الإزاحة بالمتر.'],
+  ['التخامد مع المسافة (كامبل 1981)','ln PGA = −3.512 + 0.904M − 1.328 ln√(R² + (0.149e^0.647M)²)','تقدير التسارع الأرضي الأقصى بوحدة g على مسافة R من البؤرة، ثم يُضخَّم حسب نوع التربة.'],
+  ['من التسارع إلى الشدة (والد 1999)','MMI = 3.66 log₁₀PGA − 1.66','PGA بوحدة سم/ث². هكذا تتحول القراءة الفيزيائية إلى درجة على مقياس ميركالي.'],
+  ['نافذة الإنذار المبكر','Δt = R/Vs − R/Vp','الفرق بين وصول P وS هو زمن الإنذار المتاح، وهو أيضاً الطريقة الكلاسيكية لحساب بعد البؤرة.']],
+ scale:{t:'مقياس ميركالي المعدّل – الشدة كما يشعر بها الناس', h:['الدرجة','الإحساس','الأثر'], r:[
+  ['I','لا يُشعر به','تسجله الأجهزة فقط'],['II–III','ضعيف','يشعر به القليل في الطوابق العليا'],['IV','خفيف','اهتزاز الأواني والنوافذ والأبواب'],['V','معتدل','يوقظ النائمين ويُسقط الأشياء الصغيرة'],['VI','قوي','تشققات في الجبس وتحرك الأثاث الثقيل'],['VII','قوي جداً','أضرار متوسطة في المباني ضعيفة التصميم'],['VIII','مدمِّر','انهيار جزئي في المباني العادية وسقوط المداخن'],['IX','عنيف','أضرار جسيمة حتى في المباني المصممة جيداً'],['X–XII','بالغ العنف','دمار معظم المنشآت، التواء السكك، تموج الأرض']]},
+ safe:[['قبل',['ثبّت الخزائن والسخانات والرفوف بالجدران.','جهّز حقيبة طوارئ: ماء لثلاثة أيام، مصباح، إسعافات، صافرة، أدوية.','حدد في كل غرفة مكاناً آمناً واتفق مع عائلتك على نقطة تجمع.']],
+  ['أثناء',['انخفض، احتمِ، تمسّك: تحت طاولة متينة مع حماية الرأس والعنق.','ابتعد عن النوافذ والواجهات الزجاجية والأشياء المعلقة.','لا تركض للخارج أثناء الاهتزاز ولا تستخدم المصعد.','في السيارة: توقف بعيداً عن الجسور والأعمدة والأسلاك.']],
+  ['بعد',['توقع هزات ارتدادية وابقَ بعيداً عن المباني المتضررة.','افحص تسرب الغاز، ولا تشعل ناراً أو مفاتيح كهرباء.','إن كنت قرب الساحل وكان الاهتزاز قوياً أو طويلاً فاصعد فوراً إلى مكان مرتفع.']]],
+ events:[['1556','شانشي، الصين','نحو 830 ألف وفاة، الأكثر دموية في التاريخ المسجل؛ كان كثير من السكان يعيشون في كهوف من تربة اللوس انهارت عليهم.'],
+  ['1960','فالديفيا، تشيلي','M 9.5، أقوى زلزال سجلته الأجهزة. تمزق صدع بطول نحو 1000 كم وولّد تسونامي عبر المحيط الهادئ حتى اليابان.'],
+  ['2011','توهوكو، اليابان','M 9.0–9.1. أزاح جزءاً من ساحل اليابان نحو 2.4 م شرقاً، وأطلق تسونامي سبّب كارثة فوكوشيما.'],
+  ['2023','تركيا وسوريا','هزتان M 7.8 وM 7.5 في يوم واحد على صدع شرق الأناضول، وأكثر من 55 ألف وفاة.']],
+ facts:['المقدار رقم واحد يصف الطاقة عند المصدر، أما الشدة فتختلف من مدينة لأخرى بحسب البعد والتربة وجودة البناء.','تُرصد نحو نصف مليون هزة سنوياً، يشعر الناس بنحو 100 ألف منها، و15 تقريباً تتجاوز قوتها 7.','التربة الرملية المشبعة بالماء قد "تتميع" أثناء الاهتزاز فتغوص فيها المباني كما حدث في نيغاتا 1964.','الزلازل لا تقتل الناس عادة؛ المباني المنهارة هي التي تقتل. لذلك كود البناء هو أهم أداة إنقاذ.']
+},
+volcano:{
+ name:'البركان', en:'Volcano', group:'أرضية',
+ intro:'البركان فتحة في القشرة تخرج منها الصهارة والغازات. سلوكه يحدده سؤالان: ما مدى لزوجة الصهارة، وكم تحمل من غاز؟ الصهارة السائلة الفقيرة بالغاز تسيل أنهاراً هادئة، والصهارة اللزجة المشبعة بالغاز تنفجر كقنبلة تقذف الرماد إلى طبقة الستراتوسفير.',
+ stages:[
+  ['انصهار الوشاح','لا يذوب الوشاح بالحرارة وحدها؛ ينصهر جزئياً عندما ينخفض عنه الضغط (عند الظهور المحيطية والنقاط الساخنة) أو عندما يُضاف إليه الماء (فوق مناطق الاندساس).'],
+  ['الصعود والتخزين','الصهارة أخف من الصخور المحيطة فتصعد وتتجمع في حجرة على عمق 2–10 كم، وهناك تبرد جزئياً ويزداد محتواها من السيليكا.'],
+  ['تمدد الغازات','بخار الماء وثاني أكسيد الكربون والكبريت ذائبة تحت الضغط. مع الصعود تنفصل فقاعات وتتمدد مئات المرات، تماماً كفتح زجاجة مياه غازية مرجوجة.'],
+  ['التفتت والثوران','في الصهارة السائلة تهرب الفقاعات بسهولة فتخرج اللافا متدفقة. في الصهارة اللزجة تُحبس الفقاعات حتى تمزق الصهارة إلى شظايا ورماد بسرعة تفوق سرعة الصوت أحياناً.'],
+  ['العمود والتدفقات','يرتفع عمود الرماد الساخن بالحمل الحراري حتى 50 كم. إذا صار أثقل من الهواء ينهار مكوّناً تدفقات بيروكلاستيكية بسرعة 100–700 كم/س وحرارة 200–700 °م.'],
+  ['ما بعد الثوران','يختلط الرماد بالمطر مكوّناً اللاهار (تدفق طيني كالإسمنت)، ويصعد ثاني أكسيد الكبريت إلى الستراتوسفير فيبرّد الكوكب لسنة أو سنتين.']],
+ sci:[
+  ['مؤشر الانفجار البركاني VEI','حجم المقذوفات ≥ 10^(VEI−5) كم³','مقياس لوغاريتمي من 0 إلى 8؛ كل درجة تعني مقذوفات أكثر بعشر مرات (بعد الدرجة 2).'],
+  ['اللزوجة والسيليكا','بازلت ≈ 10–100 Pa·s ، ريوليت ≈ 10⁸–10¹² Pa·s','زيادة السيليكا تبني سلاسل من رباعيات أوجه SiO₄ تجعل الصهارة كالعجين. الماء على سبيل المقارنة 0.001 Pa·s.'],
+  ['ارتفاع العمود (ماستن 2009)','H = 2.00 · V^0.241','H بالكيلومتر وV معدل الانبعاث بالمتر المكعب في الثانية. يكفي ارتفاع العمود لتقدير شدة الثوران من الأقمار الصناعية.'],
+  ['الأثر المناخي','SO₂ + H₂O → هباء كبريتات H₂SO₄','قطيرات الكبريتات تعكس ضوء الشمس. بيناتوبو أطلق نحو 20 مليون طن SO₂ فبرّد الأرض قرابة 0.5 °م.']],
+ scale:{t:'مؤشر الانفجار البركاني (VEI)', h:['VEI','الوصف','المقذوفات','العمود','التكرار','مثال'], r:[
+  ['0','غير انفجاري','< 10⁴ م³','< 100 م','مستمر','كيلاويا'],['1','لطيف','> 10⁴ م³','0.1–1 كم','يومياً','سترومبولي'],['2','انفجاري','> 10⁶ م³','1–5 كم','كل أسبوعين','غاليراس 1993'],['3','شديد','> 10⁷ م³','3–15 كم','كل 3 أشهر','نيفادو ديل رويز 1985'],['4','كارثي','> 0.1 كم³','10–25 كم','كل 18 شهراً','إيافيالايوكل 2010'],['5','هائل','> 1 كم³','> 25 كم','كل 12 سنة','سانت هيلين 1980'],['6','عملاق','> 10 كم³','> 25 كم','كل 50–100 سنة','بيناتوبو 1991'],['7','عملاق جداً','> 100 كم³','> 25 كم','كل 500–1000 سنة','تامبورا 1815'],['8','بركان فائق','> 1000 كم³','> 25 كم','كل ≈50 ألف سنة','يلوستون قبل 640 ألف سنة']]},
+ safe:[['قبل',['اعرف خرائط الخطر وطرق الإخلاء، خاصة الأودية التي تسلكها اللاهارات.','جهّز كمامات N95 ونظارات واقية وماءً معبأً.']],
+  ['أثناء',['أخلِ فوراً عند صدور الأمر؛ لا يمكن الهرب من تدفق بيروكلاستيكي جرياً.','ابتعد عن مجاري الأودية والأنهار المنحدرة من البركان.','احمِ عينيك وتنفسك: الرماد زجاج مسحوق حاد.']],
+  ['بعد',['أزل الرماد عن الأسطح؛ 10 سم من الرماد المبلل قد تهدم سقفاً.','لا تقد في الرماد الكثيف فهو يخنق المحركات ويجعل الطرق زلقة.','احذر المنخفضات حيث يتجمع ثاني أكسيد الكربون الخانق.']]],
+ events:[['79 م','فيزوف، إيطاليا','دفن بومبي وهركولانيوم تحت الرماد والتدفقات البيروكلاستيكية، وحفظ المدينتين حتى اليوم.'],
+  ['1815','تامبورا، إندونيسيا','VEI 7، أقوى ثوران في التاريخ المسجل. نحو 71 ألف وفاة، و1816 صار "عاماً بلا صيف" في أوروبا وأمريكا.'],
+  ['1883','كراكاتوا، إندونيسيا','انفجار سُمع على بعد 4800 كم، وتسونامي قتل أكثر من 36 ألفاً، وغروب أحمر حول العالم لسنوات.'],
+  ['2022','هونغا تونغا','عمود ارتفع نحو 57 كم، أعلى عمود سُجّل، وموجة ضغط دارت حول الأرض عدة مرات.']],
+ facts:['يوجد نحو 1350 بركاناً يُحتمل نشاطها على اليابسة، ونحو 75% من براكين العالم في "حلقة النار" حول المحيط الهادئ.','البرق البركاني ينشأ من احتكاك جزيئات الرماد وتصادمها داخل العمود.','الصهارة البازلتية تصل حرارتها إلى 1200 °م، أما الريوليتية فأبرد (نحو 750 °م) لكنها أخطر بكثير.','أغلب قشرة الأرض المحيطية صُنعت بنشاط بركاني هادئ عند الظهور المحيطية.']
+},
+tsunami:{
+ name:'التسونامي', en:'Tsunami', group:'مائية',
+ intro:'التسونامي ليس موجة عادية تصنعها الرياح، بل إزاحة للمحيط من قاعه إلى سطحه. حين يرتفع قاع البحر فجأة بزلزال أو ينهار فيه جبل، يتحرك عمود الماء كله فتنطلق موجات طولها مئات الكيلومترات بسرعة طائرة نفاثة.',
+ stages:[
+  ['الإزاحة','زلزال اندساسي يرفع قاع البحر عدة أمتار في ثوانٍ، فيرتفع عمود الماء فوقه كله. الانهيارات الأرضية والبراكين والنيازك قد تفعل الشيء نفسه.'],
+  ['الانتشار في العمق','في المحيط المفتوح يكون ارتفاع الموجة أقل من متر وطولها 100–500 كم، فلا يشعر بها البحارة، لكن سرعتها تبلغ 700–800 كم/س.'],
+  ['التضحّل','مع اقتراب الموجة من الساحل يقل العمق فتتباطأ، وتتكدس الطاقة في مسافة أقصر فيرتفع الماء (قانون غرين).'],
+  ['الانحسار','كثيراً ما يصل القاع المنخفض للموجة أولاً، فينسحب البحر مكشوفاً قاعه. هذا إنذار طبيعي يمنح دقائق قليلة فقط.'],
+  ['الغمر','يتقدم الماء كجدار أو كمد سريع لا يتوقف لمئات الأمتار أو كيلومترات، والموجات تتوالى لساعات، والأولى ليست دائماً الأكبر.']],
+ sci:[
+  ['سرعة الموجة في المياه الضحلة','c = √(g · d)','لأن طول الموجة أكبر بكثير من العمق، تحكم سرعتها الجاذبية والعمق فقط. عند عمق 4000 م: نحو 713 كم/س.'],
+  ['قانون غرين للتضحل','A₂ = A₁ · (d₁ / d₂)^¼','ينخفض العمق من 4000 م إلى 10 م فيتضاعف ارتفاع الموجة نحو 4.5 مرات.'],
+  ['طول الموجة','λ = c · T','T بين 10 و60 دقيقة، فيكون الطول عشرات إلى مئات الكيلومترات؛ لذلك لا تفقد الموجة طاقتها تقريباً عبر المحيط.'],
+  ['مسافة الغمر','X ≈ R / tan β','R الارتفاع على اليابسة وβ زاوية ميل الشاطئ؛ السواحل المنبسطة تُغمر لمسافات أبعد بكثير.']],
+ scale:{t:'ارتفاع الموجة عند الساحل وأثرها', h:['الارتفاع','الأثر'], r:[
+  ['< 0.5 م','تيارات خطيرة في الموانئ وتحطم القوارب الصغيرة'],['0.5–1 م','غمر الشواطئ المنخفضة وسحب الأشخاص'],['1–3 م','أضرار للمباني الخفيفة والسيارات تُجرف'],['3–5 م','تدمير المنازل الخشبية واختراق الطوابق الأرضية'],['5–10 م','دمار واسع حتى للمنشآت الخرسانية'],['> 10 م','محو أحياء ومدن ساحلية كاملة']]},
+ safe:[['قبل',['اعرف هل بيتك أو عملك داخل منطقة الغمر، واعرف أقرب مرتفع.','تدرّب على المشي إليه: الهدف 30 م ارتفاعاً أو 3 كم داخل اليابسة.']],
+  ['الإنذارات الطبيعية',['زلزال قوي أو يستمر أكثر من 20 ثانية وأنت قرب الساحل.','انسحاب البحر المفاجئ أو هدير غير عادي من المحيط.','لا تنتظر الإنذار الرسمي إذا رأيت هذه العلامات.']],
+  ['بعد',['لا تعد بعد الموجة الأولى؛ قد تستمر الموجات 12 ساعة أو أكثر.','إذا لم تستطع الابتعاد فاصعد إلى أعلى طوابق مبنى خرساني متين.']]],
+ events:[['1755','لشبونة، البرتغال','زلزال ثم تسونامي ثم حرائق دمرت المدينة، وغيّرت الفلسفة الأوروبية في التفكير بالكوارث.'],
+  ['1958','خليج ليتويا، ألاسكا','انهيار صخري في خليج ضيق رفع الماء على المنحدر المقابل إلى 524 م، أعلى موجة سُجّلت.'],
+  ['2004','المحيط الهندي','زلزال M 9.1 قرب سومطرة. نحو 230 ألف وفاة في 14 دولة، وصلت الموجات إلى الصومال.'],
+  ['2011','توهوكو، اليابان','ارتفاع الماء على اليابسة بلغ نحو 40 م في بعض المواقع، وتجاوز الأسوار البحرية.']],
+ facts:['الكلمة يابانية وتعني "موجة الميناء"، لأن الصيادين كانوا يعودون فيجدون موانئهم مدمرة دون أن يشعروا بشيء في البحر.','نحو 80% من موجات التسونامي تحدث في المحيط الهادئ.','عوامات DART ترصد التسونامي بقياس تغير ضغط الماء على قاع المحيط.','لا يمكن ركوب التسونامي؛ إنه ليس موجة تتكسر بل كتلة من المحيط تتقدم.']
+},
+hurricane:{
+ name:'الإعصار المداري', en:'Hurricane · Typhoon · Cyclone', group:'جوية',
+ intro:'الإعصار المداري محرك حراري عملاق يستمد وقوده من مياه المحيط الدافئة. يُسمى هوريكان في الأطلسي، وتايفون في غرب الهادئ، وإعصاراً حلزونياً (سيكلون) في المحيط الهندي وبحر العرب، والفيزياء واحدة.',
+ stages:[
+  ['وقود المحيط','يحتاج ماءً لا تقل حرارته عن 26.5 °م حتى عمق 50 م تقريباً، ورطوبة عالية، وقص رياح ضعيفاً.'],
+  ['إطلاق الحرارة الكامنة','يتبخر الماء ثم يتكاثف في السحب فيطلق حرارة هائلة تُسخّن الهواء وتجعله يصعد أسرع، فينخفض الضغط عند السطح ويُسحب هواء جديد رطب.'],
+  ['الدوران بفعل كوريوليس','دوران الأرض يلوي الهواء المتجه نحو المركز فيدور عكس عقارب الساعة شمالاً ومعها جنوباً. لذلك لا تتكون الأعاصير ضمن 5 درجات من خط الاستواء.'],
+  ['العين وجدارها','في المركز يهبط الهواء فيجف وتصفو السماء (العين، 30–65 كم). يحيط بها جدار العين حيث أعنف الرياح وأغزر الأمطار.'],
+  ['الاشتداد والضعف','قد يشتد بسرعة فوق المياه الدافئة جداً، ويضعف عند دخول اليابسة أو المياه الباردة أو مواجهة قص رياح قوي.']],
+ sci:[
+  ['الضغط والرياح (أتكينسون-هوليداي)','V = 6.3 · (1010 − Pc)^0.644','V بالعقدة وPc الضغط المركزي بالهكتوباسكال: كلما انخفض الضغط اشتدت الرياح.'],
+  ['القدرة التدميرية','P ∝ ρ · Cd · V³','القدرة المبددة تتناسب مع مكعب السرعة: مضاعفة الرياح تعني ثمانية أضعاف القدرة.'],
+  ['ضغط الرياح على المباني','q = ½ ρ V²','الرياح 250 كم/س تضغط بنحو 3 كيلوباسكال، أي قرابة 300 كغ على كل متر مربع من الجدار.'],
+  ['قاعدة كرافت للأمطار','R(بوصة) ≈ 100 ÷ سرعة التقدم (عقدة)','الإعصار البطيء أخطر بالأمطار والفيضانات من السريع.']],
+ scale:{t:'مقياس سافير-سمبسون', h:['الفئة','الرياح (كم/س)','الضغط النموذجي','الأضرار'], r:[
+  ['1','119–153','> 980 هـ.ب','أضرار في الأسقف والأشجار وخطوط الكهرباء'],['2','154–177','965–979','أضرار كبيرة وانقطاع كهرباء لأيام إلى أسابيع'],['3 (رئيسي)','178–208','945–964','أضرار مدمرة، اقتلاع أسقف وأشجار كبيرة'],['4','209–251','920–944','أضرار كارثية، انهيار جدران وأسقف'],['5','≥ 252','< 920','دمار شامل، المنطقة غير صالحة للسكن لأسابيع']]},
+ safe:[['قبل',['اعرف هل أنت في منطقة إخلاء من العرام البحري.','ثبّت النوافذ وأدخل كل ما قد تقذفه الرياح.','خزّن ماءً وطعاماً ووقوداً وأدوية لأسبوع.']],
+  ['أثناء',['ابقَ في غرفة داخلية بعيداً عن النوافذ.','هدوء العين خادع: الرياح ستعود من الاتجاه المعاكس.','لا تخرج إلى الماء الجاري؛ العرام والفيضانات أكبر قاتل.']],
+  ['بعد',['احذر الأسلاك الساقطة والمياه الملوثة.','لا تستخدم المولد داخل البيت: أول أكسيد الكربون قاتل.']]],
+ events:[['1970','إعصار بولا، بنغلاديش','300–500 ألف وفاة بسبب العرام البحري في دلتا منخفضة، أكثر الأعاصير دموية.'],
+  ['2007','غونو، بحر العرب','أقوى إعصار سُجّل في بحر العرب حينها، ضرب سواحل عُمان وسبب أضراراً واسعة.'],
+  ['2013','هايان، الفلبين','رياح مستمرة قُدّرت بنحو 315 كم/س وعرام دمر مدينة تاكلوبان.'],
+  ['2015','باتريسيا، المكسيك','رياح مستمرة 345 كم/س، أعلى سرعة رياح موثوقة لإعصار مداري.']],
+ facts:['الإعصار الواحد يطلق حرارة كامنة تعادل مئات أضعاف استهلاك العالم من الكهرباء.','العرام البحري، لا الرياح، هو السبب الأول لوفيات الأعاصير.','تعيد المنظمة العالمية للأرصاد تدوير الأسماء، وتسحب أسماء الأعاصير المدمرة نهائياً.','قطر الإعصار قد يتجاوز 1000 كم، أما الرياح الأشد فتنحصر في حلقة عرضها عشرات الكيلومترات.']
+},
+tornado:{
+ name:'الإعصار القُمعي', en:'Tornado', group:'جوية',
+ intro:'عمود هواء يدور بعنف ويمتد من قاعدة سحابة رعدية حتى الأرض. أصغر من الإعصار المداري بآلاف المرات، لكنه يحمل أشد رياح على سطح الأرض، قد تتجاوز 480 كم/س.',
+ stages:[
+  ['عدم الاستقرار','هواء دافئ رطب قرب السطح تحت هواء بارد جاف في الأعلى. طاقة الحمل المتاحة CAPE تقيس قوة الصعود المحتملة.'],
+  ['قص الرياح','تتغير الرياح سرعةً واتجاهاً مع الارتفاع فيتولد دوران أفقي غير مرئي يشبه أسطوانة تتدحرج.'],
+  ['الميزوسايكلون','يميل التيار الصاعد العنيف هذه الأسطوانة لتصبح رأسية، فتدور العاصفة الرعدية كلها: إنها الآن عاصفة فائقة (سوبرسل).'],
+  ['سحابة الجدار والقمع','ينخفض الضغط في المركز فيتكاثف البخار مكوناً القمع المرئي، ويتمدد الدوران وتشتد سرعته كما تدور المتزلجة أسرع حين تضم ذراعيها.'],
+  ['التلامس والحطام','يلامس الدوران الأرض فيرفع سحابة من الحطام، وقد يسير عشرات الكيلومترات قبل أن يضعف ويتحول إلى "حبل" رفيع ويتلاشى.']],
+ sci:[
+  ['انخفاض الضغط (توازن دوراني)','Δp ≈ ρ · V²','عند 320 كم/س ينخفض الضغط في القلب بنحو 80–100 هكتوباسكال خلال ثوانٍ.'],
+  ['سرعة التيار الصاعد النظرية','w = √(2 · CAPE)','CAPE = 3000 J/kg يعطي نحو 77 م/ث نظرياً، والواقع نحو نصفها.'],
+  ['حفظ الزخم الزاوي','V · r = ثابت','تقلص نصف قطر الدوران من كيلومتر إلى 100 م يضاعف السرعة عشر مرات.'],
+  ['مقياس فوجيتا المحسّن','يُقدَّر من الأضرار','28 مؤشر ضرر (منازل، مدارس، أبراج، أشجار…) تُفحص ميدانياً بعد الحدث.']],
+ scale:{t:'مقياس فوجيتا المحسّن (EF)', h:['الفئة','هبة 3 ثوانٍ (كم/س)','الأضرار'], r:[
+  ['EF0','105–137','أضرار خفيفة: قرميد وأغصان'],['EF1','138–177','متوسطة: نزع أسطح وقلب بيوت متنقلة'],['EF2','178–217','كبيرة: اقتلاع أسقف كاملة وأشجار كبيرة'],['EF3','218–266','شديدة: انهيار طوابق كاملة وقلب قطارات'],['EF4','267–322','مدمرة: تسوية المنازل المتينة وقذف السيارات'],['EF5','> 322','لا تصدق: نزع المنازل عن أساساتها']]},
+ safe:[['قبل',['حدد ملجأً: قبو أو غرفة داخلية في أدنى طابق بلا نوافذ.','تابع الفرق بين "مراقبة" (ظروف مواتية) و"إنذار" (إعصار رُصد).']],
+  ['أثناء',['انزل إلى أدنى طابق، واحمِ رأسك بخوذة أو وسادة.','البيوت المتنقلة غير آمنة؛ اذهب إلى مبنى متين.','لا تختبئ تحت جسر الطريق: الرياح تتسارع فيه.']],
+  ['بعد',['احذر الأسلاك والمسامير والزجاج والغاز المتسرب.','صوّر الأضرار للتأمين قبل التنظيف.']]],
+ events:[['1925','إعصار الولايات الثلاث، أمريكا','سار 352 كم عبر ثلاث ولايات وقتل 695 شخصاً، أطول مسار موثق.'],
+  ['1989','دولتبور–ساتوريا، بنغلاديش','نحو 1300 وفاة، أكثر الأعاصير القمعية دموية في التاريخ.'],
+  ['1999','بريدج كريك–مور، أوكلاهوما','رادار دوبلر قاس رياحاً نحو 486 كم/س، أعلى رياح سُجّلت قرب سطح الأرض.'],
+  ['2013','إل رينو، أوكلاهوما','أعرض إعصار قمعي مسجل: 4.2 كم.']],
+ facts:['تشهد الولايات المتحدة نحو 1200 إعصار قمعي سنوياً، أكثر من أي بلد آخر.','متوسط مهلة الإنذار نحو 8–13 دقيقة فقط.','الإعصار المائي (Waterspout) قمع يتكون فوق سطح الماء.','الرياح لا "تمتص" البيوت؛ فرق الضغط والرياح المتقلبة تمزقها من نقاط الضعف.']
+},
+aurora:{
+ name:'الشفق القطبي', en:'Aurora', group:'فضائية',
+ intro:'الشفق ستائر من الضوء تتراقص في سماء المناطق القطبية. يحدث حين تصل جسيمات الرياح الشمسية إلى غلاف الأرض المغناطيسي، فتُسرَّع الإلكترونات نحو القطبين وتصطدم بذرات الأكسجين والنيتروجين في الغلاف الجوي العلوي فتتوهج.',
+ stages:[
+  ['الانفجار الشمسي','توهج شمسي أو انبعاث كتلي إكليلي يقذف مليارات الأطنان من البلازما المشحونة مع مجالها المغناطيسي.'],
+  ['الرحلة','تقطع الرياح الشمسية 150 مليون كم في 1–4 أيام بسرعة 300–3000 كم/ث.'],
+  ['إعادة الاتصال المغناطيسي','حين يتجه المجال المغناطيسي للرياح (Bz) جنوباً، يندمج مع مجال الأرض المتجه شمالاً فينفتح الباب لدخول الطاقة.'],
+  ['الذيل المغناطيسي','تُسحب الخطوط وتتمدد في ذيل الأرض المغناطيسي، ثم تنقطع فجأة في "عاصفة فرعية" تقذف الإلكترونات نحو القطبين.'],
+  ['التوهج','تصطدم الإلكترونات بالذرات على ارتفاع 100–400 كم فتثيرها، وعندما تعود الذرات إلى حالتها تطلق ضوءاً بألوان محددة.']],
+ sci:[
+  ['الضغط الديناميكي للرياح الشمسية','P = mₚ · n · v²','n كثافة البروتونات وv السرعة. الضغط المرتفع يضغط الغلاف المغناطيسي نحو الأرض.'],
+  ['حدود الغلاف المغناطيسي (شو 1997)','r₀ ≈ 107.4 · (n · v²)^(−1/6)','بأنصاف أقطار الأرض. عادةً نحو 10، وفي العواصف الشديدة قد ينضغط إلى 6.'],
+  ['ألوان الشفق','557.7 نانومتر أخضر · 630.0 أحمر · 427.8 أزرق','الأخضر من الأكسجين على 100–240 كم، الأحمر من الأكسجين فوق 240 كم، والأزرق البنفسجي من النيتروجين المتأين في الأسفل.'],
+  ['مؤشر Kp','0 → 9 شبه لوغاريتمي','يقيس اضطراب المجال المغناطيسي. كل ارتفاع بدرجة يدفع حلقة الشفق نحو 2–3 درجات عرض نحو خط الاستواء.']],
+ scale:{t:'مقياس العواصف المغناطيسية (NOAA)', h:['الفئة','Kp','الأثر','أين يُرى الشفق'], r:[
+  ['G1 ضعيفة','5','تذبذب خفيف في الشبكات','خط عرض مغناطيسي ≈ 60°'],['G2 معتدلة','6','إنذارات جهد في المحولات','≈ 55°'],['G3 قوية','7','أخطاء في GPS وأقمار صناعية','≈ 50°'],['G4 شديدة','8','مشاكل واسعة في الشبكات والملاحة','≈ 45°'],['G5 قصوى','9','انهيار محتمل لشبكات الكهرباء','≈ 40° وأقل']]},
+ safe:[['للمشاهدة',['ابتعد عن أضواء المدن واختر أفقاً مفتوحاً نحو القطب.','أفضل الأوقات بين 22:00 و02:00 محلياً.','كاميرا الهاتف ترى ألواناً لا تراها العين في الشفق الضعيف.']],
+  ['الأثر التقني',['تيارات مستحثة في خطوط الكهرباء الطويلة قد تحرق المحولات.','ازدياد كثافة الغلاف العلوي يبطئ الأقمار الصناعية المنخفضة.','انقطاع اتصالات الراديو عالية التردد قرب القطبين.']],
+  ['الحماية',['مراكز الرصد تراقب الشمس على مدار الساعة وتنذر قبل 15–60 دقيقة من الوصول.','تخفف الشبكات أحمالها وتؤجل الإطلاقات الفضائية.']]],
+ events:[['1859','حدث كارينغتون','أقوى عاصفة مسجلة: شوهد الشفق في الكاريبي، واشتعلت شرارات في أسلاك التلغراف.'],
+  ['1989','كيبك، كندا','عاصفة أسقطت شبكة الكهرباء خلال 90 ثانية وتركت 6 ملايين شخص بلا كهرباء 9 ساعات.'],
+  ['2022','أقمار ستارلينك','عاصفة متوسطة زادت كثافة الغلاف الجوي فسقط نحو 38 قمراً بعد إطلاقها مباشرة.'],
+  ['2024','عاصفة مايو G5','أقوى عاصفة منذ 2003؛ رُئي الشفق في خطوط عرض منخفضة نادرة مثل المكسيك ولداخ في الهند.']],
+ facts:['يحدث الشفق في القطبين معاً تقريباً كصورة في مرآة: الشمالي (Borealis) والجنوبي (Australis).','للمشتري وزحل شفق أقوى بآلاف المرات من شفق الأرض.','ترتبط شدة الشفق بالدورة الشمسية التي تستغرق نحو 11 سنة، وكانت ذروة الدورة 25 حول 2024–2025.','الضوء الأحمر نادر لأن ذرات الأكسجين تحتاج نحو 110 ثوانٍ لإطلاقه، وفي الأسفل تصطدم بغيرها قبل ذلك.']
+},
+flood:{
+ name:'الفيضان والسيول', en:'Flood & Flash Flood', group:'مائية',
+ intro:'الفيضان هو غمر الماء لأرض جافة عادةً. قد يكون نهرياً يرتفع ببطء على مدى أيام، أو سيلاً مفاجئاً يهبط في دقائق على وادٍ جاف، أو حضرياً حين تعجز المجاري عن تصريف المطر. إنه أكثر الكوارث الطبيعية شيوعاً وأكثرها تأثيراً على البشر.',
+ stages:[
+  ['الهطول الغزير','عاصفة محلية بمعدل يتجاوز 50 مم/س، أو أمطار طويلة على حوض واسع، أو ذوبان ثلوج سريع.'],
+  ['التسرب أو الجريان','تمتص التربة الماء حتى تتشبع، أما الأسفلت والخرسانة فلا تمتص شيئاً؛ الفائض يجري على السطح.'],
+  ['التجمع في المجاري','تتجمع المياه من كل الحوض في الأودية. زمن التركيز هو الوقت الذي يحتاجه الماء من أبعد نقطة للوصول إلى المخرج.'],
+  ['الذروة والطفح','يتجاوز التصريف قدرة المجرى فيخرج الماء عن ضفافه. في السيول تصل الذروة خلال دقائق بجدار من الماء والحطام.'],
+  ['الانحسار','ينخفض الماء تاركاً الطين والتلوث، وتبدأ مخاطر الأمراض المنقولة بالمياه وانهيار المنشآت المتشبعة.']],
+ sci:[
+  ['الطريقة العقلانية','Q = C · i · A ÷ 3.6','Q ذروة التصريف (م³/ث)، C معامل الجريان، i شدة المطر (مم/س)، A المساحة (كم²).'],
+  ['معادلة مانينغ','Q = (1/n) · A · R^⅔ · S^½','تربط عمق الماء وسرعته بشكل المجرى وخشونته n وانحداره S.'],
+  ['فترة التكرار','P = 1 − (1 − 1/T)^N','فيضان "المئة عام" احتمال حدوثه خلال 30 سنة نحو 26%، وليس مرة واحدة في القرن.'],
+  ['قوة الماء الجاري','F ∝ ρ · v²','الماء بسرعة 3 م/ث يدفع بقوة تعادل رياحاً بسرعة تتجاوز 300 كم/س، لأن الماء أكثف من الهواء 800 مرة.']],
+ scale:{t:'معامل الجريان C حسب سطح الأرض', h:['السطح','C','ماذا يعني'], r:[
+  ['غابة كثيفة','0.05–0.25','معظم المطر يتسرب أو تمتصه النباتات'],['مراعٍ وحشائش','0.10–0.35','تسرب جيد'],['أرض زراعية','0.20–0.40','تسرب متوسط'],['ضواحٍ سكنية','0.30–0.50','نصف المطر تقريباً يجري'],['وسط المدينة','0.70–0.95','كل المطر تقريباً يتحول سيلاً'],['أسفلت وأسطح','0.85–0.95','لا تسرب تقريباً']]},
+ safe:[['قبل',['اعرف إن كان بيتك في سهل فيضي أو مجرى وادٍ.','ارفع الأجهزة الكهربائية والمستندات المهمة.']],
+  ['أثناء',['انعطف ولا تغرق: لا تعبر الماء الجاري بالسيارة أو مشياً.','15 سم من الماء الجاري تُسقط إنساناً، و30 سم تعوّم سيارة، و60 سم تجرف سيارة رباعية الدفع.','لا تخيّم في بطون الأودية؛ السيل قد يأتي من مطر بعيد لا تراه.']],
+  ['بعد',['اعتبر ماء الفيضان ملوثاً بالمجاري والوقود.','افصل الكهرباء قبل دخول بيت مغمور.']]],
+ events:[['1931','نهرا يانغتسي وهواي، الصين','أكثر الكوارث الطبيعية دموية في القرن العشرين؛ تُقدّر الوفيات بين مليون وأربعة ملايين.'],
+  ['2009','جدة، السعودية','أمطار غزيرة خلال ساعات تحولت إلى سيول في الأحياء المبنية على مجاري الأودية.'],
+  ['2022','باكستان','أمطار موسمية استثنائية غمرت نحو ثلث البلاد وأثرت على 33 مليون شخص.'],
+  ['2023','درنة، ليبيا','العاصفة دانيال أسقطت أمطاراً غزيرة فانهار سدان فوق المدينة، ومات الآلاف في ليلة واحدة.']],
+ facts:['أكثر وفيات الفيضانات تحدث داخل السيارات.','التحضر قد يضاعف ذروة الجريان مرتين إلى خمس مرات.','الهواء الأدفأ يحمل رطوبة أكثر بنحو 7% لكل درجة، لذلك تشتد الأمطار المتطرفة مع الاحترار.','الأراضي الرطبة والسهول الفيضية الطبيعية تعمل كإسفنجة تبطئ الذروة.']
+},
+wildfire:{
+ name:'حرائق الغابات', en:'Wildfire', group:'جوية',
+ intro:'تحتاج النار إلى ثلاثة أشياء: وقود وحرارة وأكسجين. أما سلوك حريق الغابة فيحكمه مثلث آخر: الوقود والطقس والتضاريس. الرياح تميل اللهب فوق الوقود أمامه، والمنحدر يفعل الشيء نفسه، والجفاف يحول الأعشاب إلى بنزين.',
+ stages:[
+  ['الاشتعال','برق جاف أو نشاط بشري (أعقاب سجائر، شرر آلات، خطوط كهرباء). البشر سبب نحو 85% من الحرائق في بعض المناطق.'],
+  ['الحريق السطحي','يلتهم الأعشاب والأوراق المتساقطة، سرعته تعتمد على الرياح ورطوبة الوقود.'],
+  ['حريق التيجان','يتسلق اللهب الشجيرات إلى قمم الأشجار ويقفز من تاج إلى تاج؛ يصبح شبه مستحيل الإخماد.'],
+  ['الجمر والحرائق النقطية','تحمل الرياح الجمر كيلومترات أمام الجبهة فتشعل حرائق جديدة، وهي السبب الأول لاحتراق البيوت.'],
+  ['النار تصنع طقسها','الحرائق الضخمة تولد سحباً رعدية نارية (بايروكيومولونيمبس) تطلق برقاً ورياحاً وأعاصير نارية.']],
+ sci:[
+  ['مؤشر خطر الحرائق (ماكآرثر)','FFDI = 2·exp(−0.45 + 0.987 ln DF − 0.0345H + 0.0338T + 0.0234V)','DF عامل الجفاف، H الرطوبة النسبية، T الحرارة، V سرعة الرياح كم/س.'],
+  ['سرعة الانتشار','R ≈ 0.0012 · FFDI · W','بالكم/س، وW حمل الوقود طن/هكتار. كل 10° من المنحدر الصاعد تضاعف السرعة تقريباً.'],
+  ['شدة خط النار (بايرم)','I = H · w · R','H حرارة الاحتراق (≈18000 kJ/kg)، w الوقود المحترق (kg/m²)، R السرعة (m/s). النتيجة بالكيلوواط لكل متر.'],
+  ['طول اللهب','L = 0.0775 · I^0.46','فوق 4000 kW/m (لهب ≈ 3.5 م) لا يمكن مكافحة الحريق مباشرة.']],
+ scale:{t:'تصنيف خطر الحرائق (FFDI)', h:['المؤشر','الفئة','السلوك المتوقع'], r:[
+  ['0–11','منخفض إلى معتدل','حرائق يمكن السيطرة عليها'],['12–24','مرتفع','انتشار سريع في الأعشاب'],['25–49','مرتفع جداً','حرائق تيجان وجمر متطاير'],['50–74','شديد','صعوبة شديدة في الإخماد'],['75–99','قصوى','انتشار لا يمكن إيقافه'],['100+','كارثي','حرائق تولد طقسها، خطر على الأرواح في كل مكان']]},
+ safe:[['قبل',['أنشئ مساحة دفاعية: أزل الأعشاب الجافة لمسافة 30 م حول البيت.','نظّف المزاريب من الأوراق؛ الجمر يشعلها.','جهّز خطة إخلاء وحقيبة جاهزة.']],
+  ['أثناء',['اغادر مبكراً؛ الطرق المحاطة باللهب مصيدة.','ارتدِ ملابس قطنية أو صوفية طويلة، لا صناعية.','إن حوصرت في سيارة فأغلق النوافذ وانخفض تحت مستوى النوافذ.']],
+  ['بعد',['احذر الأشجار المحترقة الآيلة للسقوط وبقع الجمر تحت الرماد.','بعد الحرائق تزيد السيول والانهيارات لأن التربة صارت صماء.']]],
+ events:[['2009','السبت الأسود، أستراليا','173 وفاة. تجاوز المؤشر 160 فأُضيفت بعده فئة "كارثي".'],
+  ['2018','كامب فاير، كاليفورنيا','دمّر بلدة باراديس خلال ساعات و85 وفاة، بسرعة تجاوزت ملعب كرة قدم كل ثانية.'],
+  ['2019–20','الصيف الأسود، أستراليا','احترق نحو 24 مليون هكتار وتأثر نحو 3 مليارات حيوان.'],
+  ['2023','لاهاينا، هاواي','رياح إعصار بعيد نشرت النار في البلدة التاريخية، وأكثر من 100 وفاة.']],
+ facts:['بعض أنواع الصنوبر لا تفتح أكوازها إلا بحرارة الحريق.','النار تصعد المنحدر أسرع لأن اللهب يقترب من الوقود ويسخنه مسبقاً.','قاعدة 30-30-30: حرارة فوق 30 °م ورطوبة تحت 30% ورياح فوق 30 كم/س تعني خطراً شديداً.','دخان الحرائق الكبرى يعبر القارات ويصل أحياناً إلى الستراتوسفير.']
+},
+landslide:{
+ name:'الانهيار الأرضي', en:'Landslide', group:'أرضية',
+ intro:'كل منحدر هو صراع دائم بين الجاذبية التي تسحب التربة إلى الأسفل والاحتكاك والتماسك اللذين يمسكانها. حين يرجح كفة الجاذبية، غالباً بعد مطر غزير أو زلزال، ينزلق جزء من الجبل.',
+ stages:[
+  ['الإضعاف','التجوية وإزالة الأشجار وقطع أسفل المنحدر لشق الطرق تقلل المقاومة ببطء على مدى سنوات.'],
+  ['المحفز','المطر الغزير يرفع ضغط الماء في المسام، فيدفع حبيبات التربة بعيداً عن بعضها ويقلل الاحتكاك بينها.'],
+  ['فقدان التوازن','ينخفض معامل الأمان تحت 1 على سطح ضعيف (غالباً عند التقاء التربة بالصخر).'],
+  ['الحركة','قد تزحف الكتلة مليمترات سنوياً أو تنطلق بسرعة سيارة مسرعة، وقد تتحول إلى تدفق طيني يجري في الأودية.'],
+  ['الترسب','تتوقف الكتلة عند أسفل المنحدر وقد تسد نهراً فتصنع بحيرة مؤقتة خطرة.']],
+ sci:[
+  ['معامل الأمان','FS = قوى المقاومة ÷ قوى الدفع','FS > 1.5 آمن، بين 1 و1.5 حرج، وتحت 1 انهيار.'],
+  ['معادلة المنحدر اللانهائي','FS = c′/(γ z sinβ cosβ) + (1 − m γw/γ) tanφ/tanβ','c′ التماسك، φ زاوية الاحتكاك، β زاوية المنحدر، z عمق التربة، m نسبة التشبع.'],
+  ['مبدأ الإجهاد الفعال (ترزاغي)','σ′ = σ − u','ضغط الماء في المسام u يقلل الإجهاد الذي يضغط الحبيبات ببعضها، فيقل الاحتكاك.'],
+  ['زاوية الاستقرار','β ≤ φ','المادة الجافة غير المتماسكة تستقر حتى زاوية احتكاكها الداخلي، نحو 30–35° للرمل.']],
+ scale:{t:'سرعة الانهيارات (كرودن وفارنز)', h:['الفئة','الوصف','السرعة','الأثر'], r:[
+  ['7','بالغ السرعة','> 5 م/ث','كارثي، لا مجال للهرب'],['6','سريع جداً','> 3 م/دقيقة','خسائر في الأرواح'],['5','سريع','> 1.8 م/ساعة','إخلاء ممكن'],['4','متوسط','> 13 م/شهر','المنشآت قد تنجو مؤقتاً'],['3','بطيء','> 1.6 م/سنة','الطرق تحتاج صيانة'],['2','بطيء جداً','> 16 مم/سنة','بعض المنشآت تتحمل'],['1','بالغ البطء','< 16 مم/سنة','لا يُلاحظ بدون أجهزة']]},
+ safe:[['العلامات',['شقوق جديدة في الأرض أو الجدران.','أشجار أو أعمدة مائلة، وأبواب ونوافذ تعلق فجأة.','ماء يتعكر فجأة في الجداول أو انقطاعه.']],
+  ['أثناء',['ابتعد عن مسار الانهيار جانبياً لا إلى الأسفل.','استمع لأصوات تشقق الأشجار وتدحرج الصخور.']],
+  ['الوقاية',['التشجير وتصريف المياه من المنحدرات.','جدران استنادية ومراسٍ صخرية.','عدم البناء أسفل المنحدرات الحادة أو عند مخارج الأودية.']]],
+ events:[['1970','يونغاي، بيرو','زلزال أطلق انهياراً ثلجياً-صخرياً من جبل هواسكاران دفن البلدة، ونحو 20 ألف وفاة.'],
+  ['1999','فارغاس، فنزويلا','أمطار غزيرة أطلقت تدفقات طينية على الساحل؛ الوفيات بين 10 و30 ألفاً.'],
+  ['2014','أوسو، واشنطن','انهيار بعد أسابيع من المطر غطى قرية صغيرة خلال دقيقة، و43 وفاة.'],
+  ['2017','فريتاون، سيراليون','انهيار طيني بعد أمطار غزيرة على منحدر أُزيلت غابته، ونحو 1100 وفاة.']],
+ facts:['جذور الأشجار تضيف تماسكاً يعادل 1–20 كيلوباسكال، وإزالتها ترفع الخطر لسنوات.','بعض الانهيارات القديمة تحت البحر ولدت تسونامي عملاقاً، مثل انهيار ستوريغا قبل 8000 عام.','الزلازل القوية في المناطق الجبلية تطلق آلاف الانهيارات في دقيقة واحدة.','الأقمار الصناعية بتقنية الرادار تكشف حركة المنحدرات بدقة المليمتر.']
+},
+avalanche:{
+ name:'الانهيار الثلجي', en:'Avalanche', group:'جوية',
+ intro:'الغطاء الثلجي ليس كتلة واحدة، بل طبقات متراكبة من عواصف مختلفة. إذا دُفنت طبقة ضعيفة تحت لوح ثلجي متماسك، يكفي حمل إضافي صغير، أحياناً متزلج واحد، ليتشقق اللوح وينزلق بسرعة تتجاوز 100 كم/س.',
+ stages:[
+  ['تراكم الطبقات','كل عاصفة تضيف طبقة بخصائص مختلفة من الكثافة والتماسك.'],
+  ['الطبقة الضعيفة','صقيع سطحي مدفون أو بلورات محببة متكونة بفعل التدرج الحراري؛ ضعيفة كأوراق لعب مكدسة.'],
+  ['الحمل الإضافي','ثلج جديد أو رياح تكدس الثلج على المنحدرات الخلفية، أو وزن متزلج. أغلب ضحايا التزلج أطلقوا الانهيار بأنفسهم.'],
+  ['الكسر','يتشقق اللوح على طول "خط التاج" وينتشر الكسر في الطبقة الضعيفة بسرعة مئات الأمتار في الثانية.'],
+  ['الانزلاق والسحابة','ينزلق اللوح متفتتاً، وفي الانهيارات الجافة الكبيرة تنطلق سحابة ثلجية قد تتجاوز 300 كم/س.']],
+ sci:[
+  ['إجهاد القص على الطبقة الضعيفة','τ = ρ · g · h · sinθ · cosθ','ρ كثافة الثلج، h السماكة، θ زاوية المنحدر. القيمة القصوى عند 45° نظرياً.'],
+  ['مؤشر الاستقرار','S = المقاومة ÷ τ','S أقل من 1 يعني انهياراً تلقائياً، وبين 1 و1.5 يكفي متزلج لإطلاقه.'],
+  ['سرعة الانهيار','v ≈ √(2gL(sinθ − μ cosθ))','L طول المسار وμ معامل الاحتكاك (0.15–0.3).'],
+  ['ضغط الاصطدام','P = ½ · ρ · v²','1 كيلوباسكال يكسر النوافذ، 30 يهدم بيتاً خشبياً، 100 يقتلع غابة ناضجة.']],
+ scale:{t:'مقياس خطر الانهيارات الأوروبي', h:['المستوى','الوصف','الاستقرار والإطلاق'], r:[
+  ['1','منخفض','مستقر عموماً، الإطلاق بحمل كبير على منحدرات حادة جداً فقط'],['2','محدود','مستقر في معظم المناطق، حذر في المنحدرات الحادة'],['3','ملحوظ','ضعيف في منحدرات كثيرة؛ يحدث فيه معظم الوفيات'],['4','مرتفع','ضعيف في معظم المنحدرات، انهيارات تلقائية كبيرة'],['5','شديد جداً','انهيارات كبيرة جداً تلقائية حتى في التضاريس المعتدلة']]},
+ safe:[['قبل',['اقرأ نشرة خطر الانهيارات قبل الخروج.','احمل جهاز إرسال واستقبال، ومجسّاً، ومجرفة، وتدرّب عليها.','تجنب المنحدرات بين 30° و45° بعد ثلج جديد أو رياح قوية.']],
+  ['أثناء',['حاول التحرك جانبياً خارج المسار.','"اسبح" للبقاء على السطح، وقبل التوقف ضع يدك أمام وجهك لصنع جيب هواء.']],
+  ['الإنقاذ',['فرص النجاة تتجاوز 90% في أول 15 دقيقة ثم تنهار بسرعة.','الرفاق هم فرقة الإنقاذ الحقيقية؛ المساعدة الخارجية تصل غالباً متأخرة.']]],
+ events:[['1916','جبهة الدولوميت','في الحرب العالمية الأولى قتلت الانهيارات آلاف الجنود، وسُمي ذلك "الموت الأبيض".'],
+  ['1950–51','شتاء الرعب، الألب','سلسلة انهيارات في سويسرا والنمسا وإيطاليا قتلت نحو 265 شخصاً.'],
+  ['1999','غالتور، النمسا','انهيار ضرب قرية كانت تُعد آمنة، و31 وفاة، فتغيرت خرائط الخطر في الألب.'],
+  ['2017','ريغوبيانو، إيطاليا','انهيار، أُطلق بعد زلازل، دمّر فندقاً جبلياً، و29 وفاة.']],
+ facts:['الثلج يتصلب كالإسمنت فور توقف الانهيار بسبب الاحتكاك والضغط.','نحو 90% من الانهيارات القاتلة يطلقها الضحية أو أحد مرافقيه.','الثلج الجديد كثافته نحو 100 كغ/م³ فقط، أما الألواح التي تكدسها الرياح فتتجاوز 300.','منحدر بزاوية 38° هو الأكثر إنتاجاً للانهيارات إحصائياً.']
+},
+thunderstorm:{
+ name:'العاصفة الرعدية والبرق', en:'Thunderstorm & Lightning', group:'جوية',
+ intro:'العاصفة الرعدية مصنع طاقة عمودي: تيار صاعد يرفع الهواء الرطب حتى 15 كم، فتتجمد القطرات وتتصادم وتنفصل الشحنات الكهربائية حتى ينهار الهواء العازل في ومضة برق أسخن من سطح الشمس خمس مرات.',
+ stages:[
+  ['الرفع','تسخين السطح أو جبهة هوائية أو جبل يدفع الهواء الرطب للأعلى فيبرد ويتكاثف.'],
+  ['السحابة الركامية النامية','تيار صاعد فقط، وتنمو السحابة كالقرنبيط بسرعة 5–20 م/ث.'],
+  ['الشحن الكهربائي','تتصادم بلورات الجليد الصغيرة مع البَرَد اللين؛ الجليد الخفيف يأخذ شحنة موجبة ويصعد للقمة، والبرد الثقيل يأخذ السالبة ويبقى في الوسط.'],
+  ['النضج','تيار صاعد وهابط معاً: مطر غزير، برق، برد، ورياح هابطة. يصطدم القمة بالستراتوسفير فتنتشر على شكل سندان.'],
+  ['البرق والرعد','قائد متدرج يهبط من السحابة، تلاقيه شرارة صاعدة من الأرض، ثم ضربة عائدة تسخن القناة إلى 30,000 °م فيتمدد الهواء بموجة صدمية: الرعد.'],
+  ['التبدد','يطغى التيار الهابط البارد فيقطع إمداد الهواء الدافئ وتموت الخلية خلال 30–60 دقيقة، ما لم تكن عاصفة فائقة.']],
+ sci:[
+  ['سرعة التيار الصاعد','w = √(2 · CAPE)','الحد النظري؛ الخلط مع الهواء المحيط يجعل الواقع نحو نصفه.'],
+  ['معدل البرق (برايس وريند 1992)','F = 3.44×10⁻⁵ · H^4.9','ومضات في الدقيقة، وH ارتفاع قمة السحابة بالكيلومتر: سحابة أعلى بقليل تعني برقاً أكثر بكثير.'],
+  ['بُعد البرق','d = t × 343 م/ث','عُدّ الثواني بين الوميض والرعد واقسم على 3 لتحصل على الكيلومترات.'],
+  ['حجم البرد','v_سقوط ≈ 14 √D','يبقى البرد معلقاً حتى يصبح أثقل من أن يحمله التيار الصاعد؛ تيار 40 م/ث يحمل برداً بحجم كرة البيسبول.']],
+ scale:{t:'طاقة الحمل المتاحة CAPE', h:['CAPE (J/kg)','عدم الاستقرار','ما المتوقع'], r:[
+  ['< 300','ضعيف جداً','سحب ركامية صغيرة'],['300–1000','ضعيف','عواصف معزولة خفيفة'],['1000–2500','معتدل','عواصف قوية وبرد صغير'],['2500–4000','قوي','عواصف شديدة وبرد كبير'],['> 4000','شديد جداً','عواصف فائقة، برد عملاق، أعاصير قمعية']]},
+ safe:[['القاعدة',['إذا سمعت الرعد فأنت في مدى البرق: ادخل فوراً.','انتظر 30 دقيقة بعد آخر رعد قبل الخروج.']],
+  ['في الخارج',['ابتعد عن المرتفعات والأشجار المنفردة والماء والأسوار المعدنية.','المبنى المغلق أو السيارة المعدنية آمنة؛ السبب هيكلها المعدني (قفص فاراداي) لا الإطارات المطاطية.']],
+  ['في الداخل',['تجنب الأنابيب والحمام والأجهزة الموصولة بالكهرباء.','ابتعد عن النوافذ والأبواب.']]],
+ events:[['1769','بريشيا، إيطاليا','صاعقة ضربت مخزن بارود في كنيسة فانفجر نحو 90 طناً وقُتل قرابة 3000 شخص.'],
+  ['1986','غوبالغانج، بنغلاديش','سقوط حبات برد وزن إحداها نحو 1 كغ، الأثقل المسجلة.'],
+  ['2010','فيفيان، داكوتا الجنوبية','أكبر حبة برد قيست في أمريكا: قطرها 20 سم ووزنها 0.88 كغ.'],
+  ['اليوم','بحيرة ماراكايبو، فنزويلا','"برق كاتاتومبو" يضيء نحو 260 ليلة في السنة، أعلى كثافة برق على الأرض.']],
+ facts:['يضرب البرق الأرض نحو 44 مرة في الثانية، أي نحو 1.4 مليار ومضة سنوياً.','قناة البرق أرفع من إبهامك لكن طولها قد يتجاوز 700 كم.','البرق يضرب المكان نفسه مراراً؛ مبنى إمباير ستيت يُضرب نحو 20 مرة سنوياً.','البرق يحول النيتروجين الجوي إلى أسمدة طبيعية تسقط مع المطر.']
+},
+drought:{
+ name:'الجفاف', en:'Drought', group:'جوية',
+ intro:'الجفاف كارثة زاحفة: لا يبدأ في يوم محدد ولا ينتهي بعاصفة واحدة. إنه نقص مستمر في الماء عن المعتاد، يبدأ بقلة المطر، ثم يجفف التربة، ثم الأنهار والخزانات والمياه الجوفية، ثم يصل إلى الطعام والاقتصاد وهجرة البشر.',
+ stages:[
+  ['جفاف أرصادي','أمطار أقل من المعتاد لفترة طويلة، غالباً بسبب نظام ضغط مرتفع ثابت يمنع تكون السحب.'],
+  ['جفاف زراعي','تجف التربة في منطقة الجذور فتذبل المحاصيل والمراعي، خاصة مع الحرارة العالية التي ترفع التبخر.'],
+  ['جفاف هيدرولوجي','تنخفض الأنهار والبحيرات والخزانات والمياه الجوفية؛ يتأخر أشهراً بعد نقص المطر ويستمر بعد عودته.'],
+  ['جفاف اجتماعي واقتصادي','يصبح الطلب على الماء أكبر من المعروض: فشل المحاصيل، نفوق الماشية، انقطاع المياه، هجرة.'],
+  ['التغذية الراجعة','التربة الجافة لا تبرد بالتبخر فترتفع الحرارة أكثر، فتجف التربة أكثر؛ حلقة تغذي نفسها.']],
+ sci:[
+  ['مؤشر الهطول المعياري SPI','SPI = (P − P̄) / σ','كم انحرافاً معيارياً يبعد هطول الفترة عن المتوسط. −2 أو أقل جفاف استثنائي.'],
+  ['معادلة كلاوزيوس-كلابيرون','نحو +7% بخار لكل 1 °م','الهواء الأدفأ "يعطش" أكثر فيسحب الماء من التربة والنبات بسرعة أكبر.'],
+  ['مؤشر SPEI','D = P − PET','يدمج الهطول مع التبخر الممكن، فيلتقط أثر الحرارة الذي يغفله SPI.'],
+  ['توازن الخزان','ΔS = المدخلات − التبخر − الاستهلاك','عندما يبقى الطرف الأيمن سالباً شهوراً، يقترب "يوم الصفر".']],
+ scale:{t:'مقياس شدة الجفاف (USDM)', h:['الفئة','SPI','الأثر'], r:[
+  ['D0 جاف غير طبيعي','−0.5 إلى −0.7','تباطؤ نمو المحاصيل، خطر حرائق أعلى'],['D1 جفاف معتدل','−0.8 إلى −1.2','أضرار بالمحاصيل، انخفاض الجداول'],['D2 جفاف شديد','−1.3 إلى −1.5','خسائر محاصيل محتملة، قيود مياه'],['D3 جفاف قاسٍ','−1.6 إلى −1.9','خسائر كبيرة، نقص مياه واسع'],['D4 جفاف استثنائي','−2.0 أو أقل','خسائر واسعة جداً، حالة طوارئ مائية']]},
+ safe:[['للأفراد',['اصلح التسربات: صنبور يقطر يهدر آلاف اللترات سنوياً.','اسقِ النباتات صباحاً أو مساءً، وبالتنقيط لا بالرش.']],
+  ['للمزارع',['محاصيل مقاومة للجفاف وتغطية التربة لتقليل التبخر.','حصاد مياه الأمطار وإعادة استخدام المياه الرمادية.']],
+  ['للمدن',['مراقبة الخزانات والمياه الجوفية وإنذار مبكر.','تحلية المياه وإعادة معالجة مياه الصرف.','تسعير متدرج يكافئ الترشيد.']]],
+ events:[['1930s','القصعة الغبارية، أمريكا','جفاف مع حراثة جائرة حوّل السهول إلى عواصف غبار، وهاجر نحو 2.5 مليون شخص.'],
+  ['1968–85','الساحل الأفريقي','عقود من نقص المطر، ومجاعات راح ضحيتها مئات الآلاف.'],
+  ['2011','القرن الأفريقي','أسوأ جفاف منذ 60 عاماً، ومجاعة في الصومال توفي فيها نحو 260 ألفاً.'],
+  ['2018','كيب تاون، جنوب أفريقيا','اقتربت المدينة من "يوم الصفر" لانقطاع المياه، وتجنبته بخفض الاستهلاك إلى النصف تقريباً.']],
+ facts:['الجفاف المفاجئ قد يتطور خلال أسابيع قليلة فقط عند اجتماع حر شديد ورياح وانقطاع مطر.','بحر آرال فقد معظم مياهه بسبب تحويل الأنهار للري؛ جفاف من صنع الإنسان.','يؤثر الجفاف على عدد من البشر أكبر من أي كارثة طبيعية أخرى.','حلقات الأشجار تحفظ سجل الجفاف لقرون: الحلقة الرفيعة تعني سنة جافة.']
+},
+sandstorm:{
+ name:'العاصفة الرملية', en:'Sandstorm · Haboob', group:'جوية',
+ intro:'حين تتجاوز الرياح سرعة معينة فوق أرض جافة عارية، تبدأ حبيبات الرمل بالقفز، وكل حبة تسقط تقصف الأرض فتطلق غباراً أدق يرتفع كيلومترات. الهبوب جدار من الغبار يدفعه تيار هابط من عاصفة رعدية، وقد يبتلع مدينة في دقائق.',
+ stages:[
+  ['الرياح القوية','جبهة باردة أو منخفض جوي أو تيار هابط من عاصفة رعدية ينتشر على الأرض كجدار.'],
+  ['تجاوز العتبة','لكل حجم حبيبة سرعة احتكاك دنيا لتحريكها؛ الرطوبة والنباتات ترفعها كثيراً.'],
+  ['القفز (Saltation)','تقفز الحبيبات قفزات قصيرة، ونحو 80% من الحركة تحدث تحت ارتفاع متر واحد.'],
+  ['القصف وانطلاق الغبار','اصطدام الحبيبات القافزة يكسر القشرة ويطلق جزيئات أدق من 20 ميكرون تبقى معلقة.'],
+  ['النقل البعيد','يرتفع الغبار الدقيق إلى عدة كيلومترات ويسافر آلاف الكيلومترات عبر القارات والمحيطات.']],
+ sci:[
+  ['سرعة الاحتكاك','u* = κ · U / ln(z/z₀)','κ = 0.4 ثابت فون كارمان، z₀ خشونة السطح. هي ما يحرك الحبيبات فعلاً.'],
+  ['سرعة العتبة (شاو ولو 2000)','u*t = √(0.0123 (ρs g D/ρa + γ/(ρa D)))','الحبيبات الكبيرة ثقيلة والصغيرة جداً متماسكة؛ الأسهل حركة نحو 80 ميكرون.'],
+  ['تدفق الرمل (وايت 1979)','Q = 2.61 (ρa/g) u*³ (1 − u*t/u*)(1 + u*t/u*)²','التدفق يتناسب تقريباً مع مكعب سرعة الرياح فوق العتبة.'],
+  ['الرؤية (كوشميدر)','V = 3.912 / σ','σ معامل الإخماد الذي يزداد مع تركيز الغبار.']],
+ scale:{t:'تصنيف ظواهر الغبار حسب الرؤية', h:['الظاهرة','الرؤية','الأثر'], r:[
+  ['غبار عالق','1–10 كم','سماء باهتة، تهيج للحساسية'],['غبار متصاعد','1–10 كم','غبار مرئي يتحرك مع الرياح'],['عاصفة غبار','< 1 كم','تعطيل الطرق والطيران'],['عاصفة شديدة','< 200 م','خطر على الحياة في الطرق، إغلاق المطارات'],['عاصفة شديدة جداً','< 50 م','ظلام شبه تام في النهار']]},
+ safe:[['قبل',['أغلق النوافذ والأبواب وسد الفتحات بقماش مبلل.','جهّز كمامات N95 لمرضى الربو والقلب.']],
+  ['أثناء القيادة',['اخرج من الطريق تماماً، أطفئ الأضواء، ارفع قدمك عن الفرامل.','الأضواء المضاءة تجعل من خلفك يتبعك فيصطدم بك.']],
+  ['الصحة',['ابقَ في الداخل خاصة الأطفال وكبار السن.','الجسيمات تحت 2.5 ميكرون تصل إلى عمق الرئتين والدم.']]],
+ events:[['1935','الأحد الأسود، أمريكا','عاصفة غبار نقلت نحو 300 ألف طن من التربة في يوم واحد خلال القصعة الغبارية.'],
+  ['2011','فينيكس، أريزونا','هبوب ارتفاعه نحو 1.5 كم وعرض جبهته نحو 100 كم ابتلع المدينة.'],
+  ['2015','الشرق الأوسط','عاصفة سبتمبر غطت عدة دول في المنطقة لأيام بتركيز غبار قياسي.'],
+  ['2022','العراق','سلسلة عواصف متتالية أدخلت آلاف الأشخاص المستشفيات بمشاكل تنفسية.']],
+ facts:['كلمة "هبوب" عربية دخلت قواميس الأرصاد الإنجليزية (Haboob).','تصدّر الصحراء الكبرى نحو 180 مليون طن غبار سنوياً، يسقط منها نحو 27 مليون طن على الأمازون فيسمّده بالفوسفور.','عواصف الغبار تولد كهرباء ساكنة قد تشوش الاتصالات.','الغبار يحمل الحديد إلى المحيطات فيغذي العوالق النباتية.']
+},
+meteor:{
+ name:'اصطدام النيازك', en:'Meteor Impact', group:'فضائية',
+ intro:'يتساقط على الأرض كل يوم عشرات الأطنان من الغبار الكوني، لكن أحياناً يصل جسم بحجم مبنى أو جبل. بسرعة تتجاوز 11 كم/ث تتحول طاقته الحركية الهائلة إلى انفجار في الجو أو حفرة في الأرض، وقد تغير تاريخ الحياة كلها.',
+ stages:[
+  ['الاقتراب','يدخل الجسم الغلاف الجوي بسرعة 11–72 كم/ث، أي أسرع من الرصاصة بنحو 20–70 مرة.'],
+  ['الدخول','الهواء أمامه ينضغط بعنف فيسخن إلى آلاف الدرجات (ليس الاحتكاك أساساً)، فيتوهج كشهاب ناري.'],
+  ['التفتت والانفجار الجوي','إذا تجاوز ضغط الهواء متانة الجسم تفتت وأطلق طاقته في الجو، كما في تشيليابينسك وتونغوسكا.'],
+  ['الاصطدام','الأجسام الكبيرة أو الحديدية تصل الأرض فتنضغط الصخور بضغط ملايين الأجواء وتُحفر حفرة أكبر من الجسم 10–20 مرة.'],
+  ['ما بعد الاصطدام','موجة صدمية، نيران، زلزال، تسونامي إن سقط في البحر، وفي الاصطدامات العملاقة غبار يحجب الشمس لسنوات.']],
+ sci:[
+  ['الطاقة الحركية','E = ½ m v²','جسم بقطر 20 م بسرعة 19 كم/ث يحمل نحو 500 كيلوطن، أي نحو 30 ضعف قنبلة هيروشيما.'],
+  ['قطر الحفرة (كولينز وآخرون 2005)','D = 1.161 (ρi/ρt)^⅓ L^0.78 v^0.44 g^−0.22 sin^⅓θ','الحفرة العابرة بالأمتار، ثم تنهار حوافها فتتسع نحو 25%.'],
+  ['فترة التكرار','T ≈ 109 · E^0.78 سنة','E بالميغاطن. اصطدام بطاقة 1 ميغاطن يحدث كل قرن تقريباً.'],
+  ['المقدار الزلزالي المكافئ','M = 0.67 log₁₀E − 5.87','بافتراض أن جزءاً من عشرة آلاف من الطاقة يتحول إلى موجات زلزالية.']],
+ scale:{t:'مقياس تورينو لخطر الاصطدام', h:['الدرجة','المعنى'], r:[
+  ['0','لا خطر: احتمال الاصطدام صفر أو الجسم سيحترق في الجو'],['1','عادي: مرور قريب متوقع، لا داعي للقلق'],['2–4','يستحق المتابعة: احتمال صغير لكن يستحق اهتمام الفلكيين'],['5–7','تهديد: احتمال جدي لاصطدام قادر على دمار إقليمي'],['8–10','اصطدام مؤكد: دمار محلي (8) أو إقليمي (9) أو عالمي (10)']]},
+ safe:[['الدفاع الكوكبي',['مسوحات تلسكوبية ترصد الأجسام القريبة من الأرض وتحسب مداراتها لقرن قادم.','رُصدت تقريباً كل الكويكبات الأكبر من 1 كم، ولا يهدد أي منها الأرض في القرن القادم.']],
+  ['التحويل',['الصدم الحركي: مركبة تصطدم بالكويكب لتغيير سرعته قليلاً قبل سنوات من الاقتراب.','الجرار الجاذبي والتبخير بالليزر أفكار تحت الدراسة.']],
+  ['على الأرض',['إذا رأيت وميضاً شديداً في السماء فابتعد عن النوافذ؛ الموجة الصدمية تصل بعد دقائق.','في تشيليابينسك أصيب الناس لأنهم اقتربوا من النوافذ لمشاهدة الضوء.']]],
+ events:[['66 مليون سنة','تشيكشولوب، المكسيك','كويكب بقطر نحو 10 كم ترك حفرة 180 كم وأنهى عصر الديناصورات مع 75% من الأنواع.'],
+  ['≈50 ألف سنة','حفرة بارينجر، أريزونا','نيزك حديدي بقطر نحو 50 م حفر حفرة عرضها 1.2 كم.'],
+  ['1908','تونغوسكا، سيبيريا','انفجار جوي بقوة 10–15 ميغاطن سوّى نحو 80 مليون شجرة على مساحة 2150 كم².'],
+  ['2013','تشيليابينسك، روسيا','جسم بقطر 20 م انفجر على ارتفاع نحو 30 كم بقوة نحو 500 كيلوطن، وجُرح 1500 شخص من الزجاج المتطاير.']],
+ facts:['الشهاب هو الضوء في السماء، والنيزك هو الحجر الذي يصل الأرض.','في 2022 غيرت مهمة DART مدار القمير ديمورفوس 32 دقيقة، أول تحريك متعمد لجرم سماوي.','الكويكبات الحديدية أخطر من الحجرية بنفس الحجم لأنها تصل الأرض سليمة.','على القمر ملايين الحفر لأنه بلا غلاف جوي ولا تعرية تمحوها.']
+},
+heatwave:{
+ name:'موجة الحر', en:'Heatwave', group:'جوية',
+ intro:'موجة الحر أكثر الكوارث الجوية فتكاً بصمت. لا دمار مرئياً، لكن جسم الإنسان يعتمد على تبخر العرق ليبرد، وحين يجتمع الحر مع الرطوبة يتوقف هذا التبريد فترتفع حرارة الجسم بلا توقف.',
+ stages:[
+  ['القبة الحرارية','نظام ضغط مرتفع ثابت يجلس فوق المنطقة لأيام أو أسابيع ويحبس الهواء الساخن.'],
+  ['الهبوط والانضغاط','الهواء الهابط ينضغط فيسخن، ويمنع تكون السحب فتصل أشعة الشمس كاملة.'],
+  ['جفاف التربة','حين تجف التربة لا تبرد بالتبخر، فتذهب كل طاقة الشمس إلى تسخين الهواء.'],
+  ['الليالي الحارة','المدن تخزن الحرارة في الخرسانة والأسفلت وتطلقها ليلاً، فلا يتعافى الجسم أثناء النوم.'],
+  ['الإجهاد الحراري','إنهاك حراري ثم ضربة شمس: حرارة الجسم فوق 40 °م، ارتباك، توقف التعرق، وفشل الأعضاء.']],
+ sci:[
+  ['مؤشر الحرارة (روثفوس)','HI = f(T, RH)','معادلة انحدار من 9 حدود تقدّر الحرارة التي يشعر بها الجسم في الظل.'],
+  ['الحرارة الرطبة (ستول 2011)','Tw = T·atan(0.151977√(RH+8.31)) + …','أدنى حرارة يمكن الوصول إليها بالتبخر. هي ما يحدد قدرة العرق على التبريد.'],
+  ['حد البقاء','Tw ≈ 35 °م نظرياً، ≈ 31 °م عملياً','فوق هذا الحد لا يستطيع الجسم التخلص من حرارته حتى في الظل مع الماء.'],
+  ['قوة العرق','تبخر 1 لتر يزيل ≈ 2400 kJ','لكن العرق الذي يتساقط دون أن يتبخر لا يبرد شيئاً.']],
+ scale:{t:'فئات مؤشر الحرارة', h:['المؤشر','الفئة','الأثر'], r:[
+  ['27–32 °م','حذر','إرهاق مع التعرض الطويل والنشاط'],['32–41 °م','حذر شديد','تشنجات وإنهاك حراري محتمل'],['41–54 °م','خطر','إنهاك حراري مرجح وضربة شمس محتملة'],['> 54 °م','خطر شديد','ضربة شمس وشيكة']]},
+ safe:[['الوقاية',['اشرب الماء قبل العطش، وتجنب الكافيين والسكريات.','تجنب الشمس بين 11:00 و16:00، والبس ملابس فاتحة واسعة.']],
+  ['العلامات',['الإنهاك: تعرق غزير، دوخة، غثيان، جلد بارد رطب.','الضربة: جلد حار، ارتباك، فقدان وعي — حالة طوارئ.']],
+  ['الإسعاف',['برّد المصاب فوراً بالماء البارد والثلج على الرقبة والإبطين.','تفقد كبار السن والأطفال ومن يعيش وحيداً.','لا تترك أحداً في سيارة مغلقة ولو دقائق.']]],
+ events:[['2003','أوروبا','نحو 70 ألف وفاة إضافية، معظمها لكبار السن في المدن.'],
+  ['2010','روسيا','موجة حر مع حرائق ودخان خانق، ونحو 55 ألف وفاة.'],
+  ['2021','ليتون، كندا','سُجّلت 49.6 °م، رقم كندا القياسي، ثم احترقت البلدة في اليوم التالي.'],
+  ['2024','موسم الحج','حرارة تجاوزت 50 °م في مكة، ووفاة أكثر من 1300 حاج.']],
+ facts:['أعلى حرارة موثوقة حديثاً 54.4 °م في وادي الموت بكاليفورنيا.','الأسفلت تحت الشمس قد تتجاوز حرارته 60 °م.','الأسفلت والخرسانة تجعل المدن أدفأ من الريف حتى 7 °م ليلاً.','موجات الحر صارت أكثر تكراراً وحدة؛ ما كان يحدث مرة في 50 عاماً يحدث الآن نحو 5 مرات.']
+},
+blizzard:{
+ name:'العاصفة الثلجية', en:'Blizzard', group:'جوية',
+ intro:'العاصفة الثلجية ليست مجرد ثلج كثيف، بل ثلج مع رياح قوية تحمله أفقياً فتمحو الرؤية وتكدسه في انجرافات تدفن السيارات والبيوت، ومع برودة قارسة تجمد الجلد المكشوف في دقائق.',
+ stages:[
+  ['الهواء القطبي','كتلة هوائية شديدة البرودة تندفع من المناطق القطبية.'],
+  ['التدرج الحاد','يلتقي الهواء البارد بمنخفض جوي عميق؛ كلما اشتد فرق الضغط اشتدت الرياح.'],
+  ['الثلج المتساقط والمنجرف','ثلج يتساقط، وثلج مرفوع من الأرض بالرياح؛ الثاني وحده قد يصنع عاصفة ثلجية "أرضية" تحت سماء صافية.'],
+  ['البياض التام','يتشتت الضوء في كل الاتجاهات فيختفي الأفق والظلال، ويفقد الإنسان إحساسه بالاتجاه.'],
+  ['التراكم والبرد','تتشكل انجرافات أعلى من الأبواب، وتتراكم الأحمال على الأسطح، وتجمّد الرياح الجلد بسرعة.']],
+ sci:[
+  ['برودة الرياح','WCI = 13.12 + 0.6215T − 11.37V^0.16 + 0.3965T·V^0.16','T بالمئوية وV بالكم/س على ارتفاع 10 م. الرياح تزيل طبقة الهواء الدافئ الملاصقة للجلد.'],
+  ['تعريف العاصفة الثلجية','V ≥ 56 كم/س + رؤية < 400 م لمدة ≥ 3 ساعات','لا يشترط تساقط الثلج؛ الثلج المرفوع يكفي.'],
+  ['نسبة الثلج إلى الماء','≈ 10 : 1','10 سم من الثلج تعادل 1 سم من الماء تقريباً، وتصل إلى 20:1 في البرد الشديد.'],
+  ['حمل الثلج على السقف','W = ρ · h · g','الثلج الرطب الكثيف قد يتجاوز 300 كغ/م³؛ متر واحد منه يزن 3 أطنان لكل 10 م².']],
+ scale:{t:'برودة الرياح وخطر قضمة الصقيع', h:['برودة الرياح','الخطر','زمن قضمة الصقيع'], r:[
+  ['0 إلى −9','منخفض','غير محتمل'],['−10 إلى −27','متوسط','خطر انخفاض حرارة الجسم مع التعرض الطويل'],['−28 إلى −39','مرتفع','10–30 دقيقة'],['−40 إلى −47','مرتفع جداً','5–10 دقائق'],['−48 إلى −54','شديد','2–5 دقائق'],['−55 وأقل','بالغ الخطورة','أقل من دقيقتين']]},
+ safe:[['قبل',['خزّن طعاماً وماءً ووقود تدفئة آمناً لعدة أيام.','جهّز في السيارة بطانية ومجرفة ومصباحاً وطعاماً.']],
+  ['أثناء',['لا تخرج؛ الناس يضلون الطريق على بعد أمتار من بيوتهم.','إذا علقت في سيارة فابقَ فيها، وشغّل المحرك 10 دقائق كل ساعة مع التأكد أن العادم غير مسدود بالثلج.','البس طبقات متعددة وغطِّ الوجه واليدين.']],
+  ['بعد',['جرف الثلج مجهود قلبي كبير؛ خذ استراحات.','لا تستخدم مولدات أو مواقد شواء داخل البيت.']]],
+ events:[['1888','العاصفة الكبرى، شرق أمريكا','نحو 400 وفاة، وانجرافات بارتفاع طوابق، ودفعت نيويورك لإنشاء مترو الأنفاق.'],
+  ['1972','إيران','أعنف عاصفة ثلجية مسجلة: أسبوع من الثلج بلغ نحو 8 م في بعض القرى، ونحو 4000 وفاة.'],
+  ['1993','عاصفة القرن، أمريكا','امتدت من كوبا إلى كندا وأثرت على نحو 40% من سكان الولايات المتحدة.'],
+  ['2008','جنوب الصين','عواصف ثلجية وجليدية في موسم السفر علّقت ملايين المسافرين وقطعت الكهرباء.']],
+ facts:['"الرعد الثلجي" ظاهرة نادرة يحدث فيها برق ورعد أثناء تساقط الثلج.','انخفاض حرارة الجسم يبدأ بالارتعاش ثم الارتباك ثم توقف الارتعاش، وهي علامة خطر.','الثلج عازل جيد؛ الإسكيمو يبنون منه بيوتاً أدفأ من الهواء الخارجي بعشرات الدرجات.','الثلج الطازج يمتص الصوت، لذلك يبدو العالم صامتاً بعد التساقط.']
+}
+};
+
+</script>
+<script>
+/* EarthForce – محركات المحاكاة: الفيزياء (calc) والرسم (draw) لكل ظاهرة */
+(function(){
+const PI=Math.PI, TAU=PI*2, sin=Math.sin, cos=Math.cos, sqrt=Math.sqrt, exp=Math.exp, log10=Math.log10, rad=d=>d*PI/180;
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), lp=(a,b,t)=>a+(b-a)*t, sm=t=>{t=cl(t,0,1);return t*t*(3-2*t)};
+const rng=seed=>{let s=(seed|0)%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647};
+const F=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sci=(n,d=1)=>{if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e5)return F(n,d);const e=Math.floor(log10(Math.abs(n)));const m=n/10**e;return F(m,1)+'×10'+(e<0?'⁻':'')+String(Math.abs(e)).split('').map(x=>SUP[x]).join('')};
+const hx=h=>{if(h[0]!=='#')return h.match(/[\d.]+/g).slice(0,3).map(Number);h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
+const mix=(a,b,t,al=1)=>{const A=hx(a),B=hx(b);t=cl(t,0,1);return`rgba(${A.map((v,i)=>Math.round(lp(v,B[i],t))).join(',')},${al})`};
+const LG=(c,x0,y0,x1,y1,st)=>{const g=c.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g};
+const RG=(c,x,y,r0,r1,st)=>{const g=c.createRadialGradient(x,y,r0,x,y,r1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g};
+const SPR={};
+const spr=col=>{if(SPR[col])return SPR[col];const o=document.createElement('canvas');o.width=o.height=64;const g=o.getContext('2d');const A=hx(col);const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,`rgba(${A},1)`);gr.addColorStop(.55,`rgba(${A},.55)`);gr.addColorStop(1,`rgba(${A},0)`);g.fillStyle=gr;g.fillRect(0,0,64,64);return SPR[col]=o};
+const puff=(c,col,x,y,r,a)=>{c.globalAlpha=cl(a,0,1);c.drawImage(spr(col),x-r,y-r,2*r,2*r);c.globalAlpha=1};
+const FONT='"IBM Plex Sans Arabic",system-ui,sans-serif';
+function tx(c,s,x,y,o={}){c.font=`${o.w||600} ${o.z||12}px ${FONT}`;c.textAlign=o.a||'center';c.textBaseline=o.b||'middle';if(o.sh!==false){c.lineWidth=o.sw||3.5;c.strokeStyle=o.sc||'rgba(0,0,0,.55)';c.lineJoin='round';c.strokeText(s,x,y)}c.fillStyle=o.c||'#fff';c.fillText(s,x,y)}
+function poly(c,pts,fill,stroke,lw){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw||1;c.stroke()}}
+function house(c,x,y,w,h,o={}){c.save();c.translate(x,y);c.rotate(o.tilt||0);const sq=o.squash||0;const hh=h*(1-sq);
+ c.fillStyle=o.col||'#e9e2d6';c.fillRect(-w/2,-hh,w,hh);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(w*0.15,-hh,w*0.35,hh);
+ if(!o.noroof&&sq<.5){poly(c,[[-w/2-3,-hh],[0,-hh-h*0.45],[w/2+3,-hh]],o.roof||'#9a3b2e')}
+ c.fillStyle=o.win||'rgba(40,60,80,.75)';const n=Math.max(1,Math.floor(hh/14));for(let i=0;i<n;i++){c.fillRect(-w*0.32,-hh+5+i*14,w*0.2,7);c.fillRect(w*0.1,-hh+5+i*14,w*0.2,7)}c.restore()}
+function pine(c,x,y,h,col,lean=0){c.save();c.translate(x,y);c.rotate(lean);c.fillStyle='#4a3628';c.fillRect(-1.5,-h*0.25,3,h*0.25);for(let i=0;i<3;i++){const yy=-h*0.2-i*h*0.25,ww=h*(0.38-i*0.09);poly(c,[[-ww,yy],[0,yy-h*0.42],[ww,yy]],col)}c.restore()}
+function roundTree(c,x,y,h,col,lean=0){c.save();c.translate(x,y);c.rotate(lean);c.fillStyle='#5a4030';c.fillRect(-2,-h*0.5,4,h*0.5);c.fillStyle=col;c.beginPath();c.arc(0,-h*0.68,h*0.32,0,TAU);c.fill();c.fillStyle='rgba(0,0,0,.15)';c.beginPath();c.arc(h*0.08,-h*0.62,h*0.24,0,TAU);c.fill();c.restore()}
+function ridge(c,W,y,amp,col,seed,yb){const r=rng(seed);c.beginPath();c.moveTo(0,yb);let x=0;c.lineTo(0,y-r()*amp);while(x<W){x+=20+r()*50;c.lineTo(x,y-r()*amp)}c.lineTo(W,yb);c.closePath();c.fillStyle=col;c.fill()}
+function bolt(r,x0,y0,x1,y1,depth){const pts=[[x0,y0]];const n=14;for(let i=1;i<=n;i++){const t=i/n;pts.push([lp(x0,x1,t)+(i<n?(r()-0.5)*40*(1-t*0.5):0),lp(y0,y1,t)])}const br=[];if(depth>0)for(let i=3;i<n-2;i+=3+Math.floor(r()*3)){if(r()<.6){const p=pts[i];br.push(bolt(r,p[0],p[1],p[0]+(r()-0.5)*120,p[1]+(y1-y0)*0.25*r(),depth-1))}}return{pts,br}}
+function drawBolt(c,b,a,w){c.strokeStyle=`rgba(235,240,255,${a})`;c.lineWidth=w;c.beginPath();b.pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();b.br.forEach(x=>drawBolt(c,x,a*0.6,w*0.5))}
+const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+const MMID=['لا يُشعر به','ضعيف جداً','ضعيف','خفيف','معتدل','قوي','قوي جداً','مدمّر','عنيف','شديد العنف','كارثي','دمار شامل'];
+
+const S={};
+
+/* ───────── الزلزال ───────── */
+const pgaF=(M,R,soil)=>exp(-3.512+0.904*M-1.328*Math.log(sqrt(R*R+(0.149*exp(0.647*M))**2)))*[1,1.35,1.8][soil|0];
+const mmiF=p=>{const a=Math.max(p*981,0.01);let m=3.66*log10(a)-1.66;if(m<5)m=2.2*log10(a)+1;return cl(m,1,12)};
+S.earthquake={color:'#e4572e',trig:'أطلق الزلزال',
+ params:[{k:'M',l:'القوة (مقياس العزم Mw)',min:2,max:9.5,st:0.1,v:7.2,u:''},{k:'h',l:'عمق البؤرة',min:2,max:300,st:1,v:15,u:'كم'},{k:'d',l:'بعد المدينة عن المركز',min:1,max:400,st:1,v:45,u:'كم'},{k:'soil',l:'تربة المدينة',min:0,max:2,st:1,v:1,u:'',fmt:v=>['صخر','متماسكة','رخوة'][v]},{k:'q',l:'جودة البناء',min:0,max:2,st:1,v:1,u:'',fmt:v=>['ضعيفة','عادية','مقاومة للزلازل'][v]}],
+ presets:[['تركيا 2023',{M:7.8,h:18,d:40,soil:1,q:0}],['توهوكو 2011',{M:9.1,h:29,d:130,soil:1,q:2}],['زلزال عميق',{M:7.5,h:250,d:60,soil:0,q:1}],['هزة محسوسة',{M:4.5,h:10,d:20,soil:1,q:1}]],
+ calc(p){const E=10**(1.5*p.M+4.8),R=sqrt(p.d**2+p.h**2),pga=pgaF(p.M,R,p.soil),mmi=mmiF(pga),tP=R/6.5,tS=R/3.75,L=10**(0.69*p.M-3.22),D=10**(0.69*p.M-4.8),dur=Math.max(2,L/2.8),Nyr=10**(8.1-p.M);
+  const dmgI=mmi-p.q*1.2,dmg=dmgI<5?'لا أضرار تُذكر':dmgI<6.5?'أضرار طفيفة: تشققات':dmgI<7.5?'أضرار متوسطة في المباني الضعيفة':dmgI<8.5?'انهيارات جزئية':'انهيارات واسعة';
+  const mi=Math.round(mmi)-1;
+  return{big:[ROM[mi],'شدة ميركالي في المدينة'],sev:cl((mmi-2)/9,0,1),note:`${MMID[mi]} · ${dmg}.`+(p.h>70?' البؤرة العميقة تشتت الطاقة قبل وصولها للسطح.':''),
+  r:[['الطاقة المحررة',sci(E),'جول'],['ما يعادل',E/4.184e12<1?F(E/4.184e9,1)+' طن':sci(E/4.184e12),E/4.184e12<1?'TNT':'كيلوطن TNT'],['التسارع الأرضي PGA',F(pga,3),'g'],['وصول الموجة P',F(tP,1),'ث'],['وصول الموجة S',F(tS,1),'ث'],['نافذة الإنذار',F(tS-tP,1),'ث'],['طول التمزق',F(L,L<1?2:0),'كم'],['متوسط الإزاحة',F(D,D<1?2:1),'م'],['مدة الاهتزاز ≈',F(dur,0),'ث'],['تكرارها عالمياً ≈',Nyr>=1?F(Nyr,0)+' سنوياً':'مرة كل '+F(1/Nyr,0)+' سنة','']]}},
+ curve:{x:'المسافة من المركز (كم)',y:'شدة ميركالي',x0:1,x1:400,f:(x,p)=>mmiF(pgaF(p.M,sqrt(x*x+p.h*p.h),p.soil)),m:p=>p.d,y0:1,y1:12,ref:[7,'بدء الأضرار']},
+ init(s){s.tr=[];s.r=rng(7)},
+ draw(c,W,H,t,dt,p,s,r){
+  const y0=H*0.34,maxD=Math.max(40,p.h*1.35),ky=(H-y0-14)/maxD,dmax=Math.max(60,p.d*1.25),ex=W*0.13,kx=(W*0.83)/dmax,hy=y0+p.h*ky,cx=ex+p.d*kx;
+  const R=sqrt(p.d**2+p.h**2),tSc=R/3.75,ts=Math.max(tSc/3.2,0.6),T=s.e*ts,L=10**(0.69*p.M-3.22),dur=Math.max(3,L/2.8+6);
+  if(T>tSc+dur+8)s.e=0;
+  const shakeAt=db=>{const Rb=sqrt(db*db+p.h*p.h),tp=Rb/6.5,tsb=Rb/3.75,m=mmiF(pgaF(p.M,Rb,p.soil));let a=0;if(T>tp)a=0.25*exp(-(T-tp)/4);if(T>tsb)a=Math.max(a,exp(-(T-tsb)/dur*2.2));return{a:a*Math.max(0,m-2)/10,m,tsb}};
+  const cam=shakeAt(p.d).a;c.fillStyle='#0d1117';c.fillRect(0,0,W,H);if(cam>0.005){c.translate(W/2,H/2);c.scale(1.03,1.03);c.translate(-W/2+sin(t*61)*cam*12,-H/2+sin(t*47+1)*cam*7)}
+  c.fillStyle=LG(c,0,0,0,y0,[[0,'#9ec5dd'],[1,'#e4ecef']]);c.fillRect(0,0,W,y0);
+  for(let i=0;i<4;i++){const x=((i*W*0.31+t*8)%(W+160))-80;puff(c,'#ffffff',x,y0*0.25+i*9,40+i*8,0.55)}
+  ridge(c,W,y0-8,22,'#b9c9cf',3,y0);
+  const lay=[[0,'#a8865f'],[3,'#8c6b4a'],[15,'#74563c'],[35,'#5e4532'],[100,'#4a3628'],[300,'#3b2b20']];
+  const names=['رسوبيات','القشرة العليا','القشرة السفلى','الوشاح العلوي','الوشاح'];
+  for(let i=0;i<lay.length-1;i++){const a=y0+lay[i][0]*ky;if(a>H)break;const b=Math.min(H,y0+lay[i+1][0]*ky);c.fillStyle=lay[i][1];c.fillRect(0,a,W,b-a+1);if(b-a>16)tx(c,names[i],W-10,a+Math.min(14,(b-a)/2),{a:'right',z:11,c:'rgba(255,255,255,.75)',sh:false})}
+  const fa=rad(62),fx0=ex-(hy-y0)/Math.tan(fa);c.setLineDash([6,5]);c.strokeStyle='rgba(30,10,5,.7)';c.lineWidth=2;c.beginPath();c.moveTo(fx0,y0);c.lineTo(ex+(H-hy)/Math.tan(fa),H);c.stroke();c.setLineDash([]);
+  c.save();c.beginPath();c.rect(0,y0,W,H-y0);c.clip();
+  const fr=(v,col,lbl)=>{const rk=v*T;if(rk<=0)return;for(let k=0;k<3;k++){const rr=rk-k*v*0.9;if(rr<=0)continue;c.strokeStyle=col;c.globalAlpha=cl(0.85-k*0.28-rk/(dmax*2.2),0.08,1);c.lineWidth=k?1.2:2.4;c.beginPath();c.ellipse(ex,hy,rr*kx,rr*ky,0,0,TAU);c.stroke()}c.globalAlpha=1};
+  fr(6.5,'#6fb7ff');fr(3.75,'#ff7a4d');c.restore();
+  s.r=rng(11);const rr=s.r;
+  for(let x=ex+16;x<W-8;x+=24+rr()*10){const db=(x-ex)/kx,sh=shakeAt(db),hgt=18+rr()*36,wd=14+rr()*6;const thr=7.6+p.q*1.25;const col=sh.m>thr&&T>sh.tsb?cl((T-sh.tsb)/2.5,0,1):0;const off=sh.a*9*sin(t*47+x);
+   house(c,x+off,y0,wd,hgt,{col:sh.m>thr?'#d9c9b5':sh.m>6+p.q?'#e8dcc8':'#efe8dc',roof:'#8e3b2b',tilt:col*(rr()>.5?.5:-.5),squash:col*0.7,noroof:hgt>34});
+   if(col>0.3){c.fillStyle='#8a7a68';for(let k=0;k<5;k++){c.beginPath();c.arc(x+(rr()-0.5)*wd*1.6,y0-2,2+rr()*3,0,TAU);c.fill()}}
+   if(col>0.02){const dA=sin(cl(col,0,1)*PI)*0.55,ag=T-sh.tsb;for(let k=0;k<3;k++)puff(c,'#b9ab95',x+(k-1)*wd*0.5+ag*3,y0-8-k*7-ag*4,wd*(0.7+ag*0.25),dA)}}
+  c.fillStyle='#e4572e';poly(c,[[ex-7,y0-14],[ex+7,y0-14],[ex,y0-2]],'#e4572e');tx(c,'المركز السطحي',ex,y0-24,{z:12,c:'#3b1a10',sc:'rgba(255,255,255,.8)'});
+  c.save();c.translate(ex,hy);c.fillStyle='#ffd23f';c.beginPath();for(let i=0;i<10;i++){const a=i*PI/5-PI/2,rr2=i%2?4:10;c.lineTo(cos(a)*rr2,sin(a)*rr2)}c.closePath();c.fill();c.strokeStyle='#5a1e0f';c.lineWidth=1.5;c.stroke();c.restore();
+  tx(c,`البؤرة · عمق ${F(p.h,0)} كم`,ex+16,hy,{a:'left',z:12});
+  c.strokeStyle='#1f2b33';c.lineWidth=1.5;c.beginPath();c.moveTo(cx,y0+3);c.lineTo(cx,y0+16);c.stroke();tx(c,`المدينة · ${F(p.d,0)} كم`,cx,y0+28,{z:12});
+  if(T>0&&T<tSc+dur){const kp=6.5*T,ks=3.75*T;if(kp*kx<W)tx(c,'P',ex+kp*kx,y0+12,{z:13,c:'#bfe0ff'});if(ks*kx<W&&ks>3)tx(c,'S',ex+ks*kx,y0+12,{z:13,c:'#ffc2ad'})}
+  const g=shakeAt(p.d);s.tr.push(g.a*(sin(t*53)*0.6+sin(t*31)*0.4)+(s.r()-0.5)*0.04);if(s.tr.length>260)s.tr.shift();
+  const bw=Math.min(280,W*0.42),bx=W-bw-10,by=10,bh=58;c.fillStyle='rgba(255,255,255,.85)';c.fillRect(bx,by,bw,bh);c.strokeStyle='rgba(0,0,0,.15)';c.strokeRect(bx+.5,by+.5,bw-1,bh-1);
+  c.strokeStyle='#c0392b';c.lineWidth=1.2;c.beginPath();s.tr.forEach((v,i)=>{const X=bx+bw-4-(s.tr.length-1-i)*(bw-8)/260,Y=by+bh/2+cl(v,-1.2,1.2)*bh*0.4;i?c.lineTo(X,Y):c.moveTo(X,Y)});c.stroke();
+  tx(c,'مِرسمة الزلازل في المدينة',bx+bw-6,by+10,{a:'right',z:11,c:'#333',sh:false});
+  tx(c,`الزمن منذ التمزق: ${F(T,1)} ث`,12,H-14,{a:'left',z:12})}
+};
+
+/* ───────── البركان ───────── */
+const VCOL=[0.08,0.6,3,9,17,28,35,42,48],VFREQ=['مستمر','يومياً','كل أسبوعين','كل 3 أشهر','كل 18 شهراً','كل 12 سنة','كل 50–100 سنة','كل 500–1000 سنة','كل ≈50 ألف سنة'],VCOOL=[0,0,0,0,-0.05,-0.15,-0.5,-1,-3];
+const volc=p=>{const e=cl((p.si-45)/30*0.62+(p.gas-0.5)/7.5*0.55,0,1),x=p.vol,vv=x<-5?0:x<-3?1:Math.min(8,Math.floor(x)+5),eff=e<0.35,V=eff?Math.min(vv,e<0.2?1:2):vv;return{e,eff,V,vv}};
+S.volcano={color:'#f25c05',trig:'ثوران جديد',
+ params:[{k:'si',l:'نسبة السيليكا في الصهارة',min:45,max:75,st:1,v:62,u:'%'},{k:'gas',l:'محتوى الغازات الذائبة',min:0.5,max:8,st:0.1,v:5,u:'%'},{k:'vol',l:'حجم المقذوفات',min:-6,max:3.2,st:0.1,v:-0.6,u:'كم³',fmt:v=>{const n=10**v;return n<0.001?sci(n*1e9,0)+' م³':n<1?F(n,3):F(n,0)}}],
+ presets:[['كيلاويا (هاوايي)',{si:48,gas:1,vol:-2.5}],['سترومبولي',{si:51,gas:3,vol:-4.5}],['سانت هيلين 1980',{si:64,gas:5,vol:0}],['بيناتوبو 1991',{si:68,gas:6.5,vol:1}],['تامبورا 1815',{si:60,gas:7,vol:2.2}],['يلوستون (فائق)',{si:75,gas:7,vol:3.1}]],
+ calc(p){const v=volc(p),col=v.eff?(0.05+v.e*1.5):VCOL[v.V],eta=10**(0.27*(p.si-45)+1.5),T=1200-(p.si-45)*15,mer=(Math.max(col,0.1)/2)**(1/0.241),Vm3=10**p.vol*1e9,durH=Vm3/mer/3600;
+  const type=v.eff?(v.e<0.2?'هاوايي: نوافير وأنهار لافا':'سترومبولي: انفجارات متقطعة'):v.V>=6?'ألترا بليني':v.V>=4?'بليني: عمود هائل':v.e>0.75?'قبة لافا وتدفقات بيروكلاستيكية':'فولكاني: انفجارات قصيرة عنيفة';
+  return{big:['VEI '+v.V,type],sev:cl(v.V/7,0,1),note:v.eff?'الصهارة سائلة والغازات تهرب بسهولة، فيخرج الثوران انسيابياً مهما كبر حجمه.':v.V>=6?'ثوران بهذا الحجم يحقن الكبريت في الستراتوسفير ويبرّد مناخ الكوكب.':'الصهارة اللزجة تحبس الغاز حتى تتمزق إلى رماد.',
+  r:[['نمط الثوران',type,''],['ارتفاع العمود',F(col,col<1?2:0),'كم'],['لزوجة الصهارة',sci(eta,0),'Pa·s'],['حرارة الصهارة ≈',F(T,0),'°م'],['معدل الانبعاث ≈',sci(mer,0),'م³/ث'],['مدة الذروة ≈',durH<1?F(durH*60,0)+' دقيقة':F(durH,0)+' ساعة',''],['أثر مناخي عالمي ≈',VCOOL[v.V]?F(VCOOL[v.V]*(v.eff?.5:1)*(0.5+p.gas/8),2)+' °م':'لا يذكر',''],['التكرار عالمياً',VFREQ[v.V],'']]}},
+ curve:{x:'نسبة السيليكا %',y:'log₁₀ اللزوجة (Pa·s)',x0:45,x1:75,f:x=>0.27*(x-45)+1.5,m:p=>p.si,y0:0,y1:12,ref:[6,'صهارة تميل للانفجار']},
+ init(s){s.P=[];s.r=rng(3)},
+ draw(c,W,H,t,dt,p,s,r){const v=volc(p),k=v.V/8*0.75,y0=H*0.74,cx=W*0.5,bw=Math.min(W*0.78,H*1.25),top=H*0.48,cw=bw*0.07;
+  c.fillStyle=LG(c,0,0,0,y0,[[0,mix('#6fa9d6','#2a2522',k)],[1,mix('#d8e6ee','#6b5c52',k)]]);c.fillRect(0,0,W,y0);
+  ridge(c,W,y0-10,30,mix('#9bb3bf','#4b423c',k),5,y0);
+  const yC=top,alt=km=>yC-(km/50)*(yC-14);
+  c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1;for(let km=10;km<=50;km+=10){const yy=alt(km);c.beginPath();c.moveTo(8,yy);c.lineTo(22,yy);c.stroke();tx(c,km+' كم',26,yy,{a:'left',z:11,c:'rgba(255,255,255,.85)'})}
+  const L=W*0.5-bw/2,Rx=W*0.5+bw/2;
+  c.fillStyle=LG(c,0,y0,0,H,[[0,'#5a4636'],[1,'#3a2c22']]);c.fillRect(0,y0,W,H-y0);
+  const chY=y0+(H-y0)*0.58,chR=Math.min(bw*0.2,W*0.16);c.fillStyle=RG(c,cx,chY,2,chR,[[0,'#ffe08a'],[.4,'#ff7b1c'],[1,'#8a1f05']]);c.beginPath();c.ellipse(cx,chY,chR,(H-y0)*0.26,0,0,TAU);c.fill();
+  tx(c,'حجرة الصهارة',cx+chR+8,chY,{a:'left',z:12});
+  const sp=s.r;const e=s.e;
+  poly(c,[[L,y0],[cx-cw,top],[cx+cw,top],[Rx,y0]],LG(c,0,top,0,y0,[[0,'#4c3f38'],[1,'#2f2622']]));
+  poly(c,[[cx,top+4],[cx+cw,top],[Rx,y0],[cx+bw*0.12,y0]],'rgba(0,0,0,.22)');
+  c.fillStyle=LG(c,cx-4,0,cx+4,0,[[0,'#c83a00'],[.5,'#ffb347'],[1,'#c83a00']]);c.fillRect(cx-4,top,8,chY-top);
+  c.globalCompositeOperation='lighter';const bs=60+p.gas*25;for(let i=0;i<10;i++){const ph=((t*bs+i*((chY-top)/10))%(chY-top)),yb2=chY-ph;puff(c,'#ffd27a',cx+sin(i*3+t*4)*2,yb2,2+ph/(chY-top)*4+p.gas*0.4,0.8)}
+  const pul=0.75+0.25*sin(t*3.1)+0.1*sin(t*11);puff(c,'#ff9a3c',cx,chY,chR*1.3,0.35*pul);puff(c,'#ffb347',cx,top,cw*3*pul+8,0.7*pul);c.globalCompositeOperation='source-over';
+  tx(c,'القناة',cx-10,(top+y0)/2+20,{a:'right',z:11});
+  const N=s.P;s.acc=(s.acc||0)+dt*(v.eff?110:25+v.V*14);const nEmit=Math.floor(s.acc);s.acc-=nEmit;
+  if(v.eff){const fl=sm(e/10);for(const sd of[-1,1]){c.strokeStyle='#ff5a00';c.lineWidth=5;c.lineCap='round';c.shadowColor='#ffae00';c.shadowBlur=12;c.beginPath();c.moveTo(cx+sd*cw*0.6,top+2);const ex2=cx+sd*(cw+(bw/2-cw)*fl*0.95),ey2=lp(top,y0,fl*0.95);for(let i=1;i<=16;i++){const tt=i/16;c.lineTo(lp(cx+sd*cw*0.6,ex2,tt)+sin(tt*12+sd)*4,lp(top+2,ey2,tt))}c.stroke();c.shadowBlur=0}}
+  for(let i=0;i<nEmit;i++){if(v.eff){N.push({x:cx+(sp()-0.5)*cw,y:top,vx:(sp()-0.5)*40,vy:-(60+p.gas*35)*(0.6+sp()*0.6),a:0,k:'l',r:2+sp()*2})}
+   else{const hp=yC-alt(VCOL[v.V]);N.push({x:cx+(sp()-0.5)*cw,y:top,vx:(sp()-0.5)*20,vy:-(30+hp*1.05)*(0.8+sp()*0.4),a:0,k:'a',r:6+sp()*6,top:alt(VCOL[v.V])+(sp()-0.5)*20});
+    if(v.V>=2&&sp()<.25)N.push({x:cx,y:top,vx:(sp()-0.5)*160,vy:-90-sp()*120,a:0,k:'b',r:2});
+    if(v.V>=4&&sp()<.12)N.push({x:cx+(sp()<.5?-1:1)*cw,y:top+6,vx:0,vy:0,a:0,k:'p',r:10,sd:sp()<.5?-1:1})}}
+  c.globalCompositeOperation='source-over';
+  for(let i=N.length-1;i>=0;i--){const q=N[i];q.a+=dt;
+   if(q.k==='l'){q.vy+=140*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.y>top+4){N.splice(i,1);continue}c.globalCompositeOperation='lighter';puff(c,q.a<.5?'#ffe27a':'#ff6a1c',q.x,q.y,q.r*3.2,0.9);c.globalCompositeOperation='source-over'}
+   else if(q.k==='a'){if(q.y>q.top){q.vy*=Math.pow(0.4,dt);q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=dt*6}else{q.vy*=Math.pow(0.01,dt);q.y+=q.vy*dt;q.vx+=(18+v.V*4)*dt*(sp()<.7?1:-0.4);q.x+=q.vx*dt;q.r+=dt*10}
+    if(q.a>8||q.x>W+80){N.splice(i,1);continue}const hot=cl(1-(top-q.y)/90,0,1);puff(c,hot>0.5&&q.a<1.2?'#ff8a3d':(i%3?'#5f5650':'#857a72'),q.x,q.y,q.r*1.6+8,0.9*cl((8-q.a)/3,0,1));if(q.a>0.8){const rr2=q.r*1.6+8;puff(c,'#e6ddd2',q.x-rr2*0.2,q.y-rr2*0.28,rr2*0.62,0.45*cl((8-q.a)/3,0,1))}
+    if(v.V>=3&&q.y<=q.top+10&&sp()<.02){c.strokeStyle='rgba(120,110,100,.25)';c.lineWidth=1;c.beginPath();c.moveTo(q.x,q.y);c.lineTo(q.x+20,y0);c.stroke()}}
+   else if(q.k==='b'){q.vy+=200*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.y>y0){N.splice(i,1);continue}c.fillStyle='#2a1f1a';c.beginPath();c.arc(q.x,q.y,2.5,0,TAU);c.fill()}
+   else{const ang=Math.atan2(y0-top,bw/2-cw);q.x+=q.sd*cos(ang)*120*dt;q.y+=sin(ang)*120*dt;q.r+=dt*14;if(q.y>y0-4||q.a>5){N.splice(i,1);continue}puff(c,'#8a7a70',q.x,q.y-q.r*0.4,q.r,0.6)}}
+  if(N.length>950)N.splice(0,N.length-950);
+  if(v.V>=4&&sp()<0.04*v.V/8){const b=bolt(sp,cx+(sp()-0.5)*60,alt(VCOL[v.V])+30,cx+(sp()-0.5)*80,top-30,1);drawBolt(c,b,0.9,1.5)}
+  if(!v.eff){const hy=alt(VCOL[v.V]);c.strokeStyle='rgba(255,255,255,.7)';c.setLineDash([3,4]);c.beginPath();c.moveTo(cx-bw*0.3,hy);c.lineTo(cx-bw*0.3,top);c.stroke();c.setLineDash([]);tx(c,`عمود ${F(VCOL[v.V],VCOL[v.V]<1?1:0)} كم`,cx-bw*0.3-6,(hy+top)/2,{a:'right',z:12})}
+  tx(c,'الجبل مرسوم بمقياس أكبر من العمود',W-10,H-12,{a:'right',z:11,c:'rgba(255,255,255,.75)'})}
+};
+
+/* ───────── التسونامي ───────── */
+const tsu=p=>{const c=sqrt(9.81*p.d),A0=0.1*10**(0.5*(p.M-7)),Af=A0*sqrt(300/Math.max(300,p.dist)),Ac=Af*(p.d/10)**0.25,run=Ac*1.3;return{c,A0,Af,Ac,run,inund:run/Math.tan(rad(p.sl))}};
+S.tsunami={color:'#1f6fb2',trig:'أطلق الموجة',
+ params:[{k:'M',l:'قوة الزلزال تحت البحر',min:6.5,max:9.5,st:0.1,v:9.0,u:'Mw'},{k:'d',l:'عمق المحيط',min:200,max:7000,st:50,v:4000,u:'م'},{k:'dist',l:'المسافة إلى الساحل',min:30,max:5000,st:10,v:600,u:'كم'},{k:'sl',l:'ميل الشاطئ',min:0.5,max:10,st:0.1,v:2,u:'°'}],
+ presets:[['المحيط الهندي 2004',{M:9.1,d:4000,dist:400,sl:1.5}],['توهوكو 2011',{M:9.0,d:5000,dist:130,sl:2}],['تشيلي → اليابان 1960',{M:9.5,d:4500,dist:5000,sl:3}],['زلزال متوسط',{M:7.2,d:2000,dist:100,sl:5}]],
+ calc(p){const q=tsu(p),kmh=q.c*3.6,tH=p.dist*1000/(q.c*0.92)/3600,lam=q.c*1200/1000;const lvl=q.run<0.5?'تيارات خطرة في الموانئ':q.run<1?'غمر الشواطئ المنخفضة':q.run<3?'أضرار للمباني الخفيفة':q.run<5?'تدمير المنازل':q.run<10?'دمار واسع':'محو مناطق ساحلية';
+  return{big:[F(q.run,1)+' م','ارتفاع الماء على اليابسة'],sev:cl(q.run/14,0,1),note:`${lvl}. في العمق كان الارتفاع ${F(q.Af,2)} م فقط.`,
+  r:[['سرعة الموجة في العمق',F(kmh,0),'كم/س'],['زمن الوصول للساحل',tH<1?F(tH*60,0)+' دقيقة':F(tH,1)+' ساعة',''],['الارتفاع في المحيط المفتوح',F(q.Af,2),'م'],['الارتفاع عند الساحل',F(q.Ac,1),'م'],['ارتفاع الغمر Run-up',F(q.run,1),'م'],['مسافة الغمر داخل اليابسة',F(q.inund,0),'م'],['طول الموجة',F(lam,0),'كم'],['السرعة قرب الشاطئ (10 م)',F(sqrt(98.1)*3.6,0),'كم/س']]}},
+ curve:{x:'عمق الماء (م)',y:'ارتفاع الموجة (م)',x0:5,x1:7000,f:(x,p)=>tsu(p).Af*(p.d/x)**0.25,m:p=>p.d,y0:0,ref:null},
+ init(s,W){s.xw=W*0.12;s.arr=-1},
+ draw(c,W,H,t,dt,p,s,r){const q=tsu(p),y0=H*0.36,xs=W*0.8,xsh=W*0.56,bot=H-12,sl=Math.tan(rad(p.sl))*3,ex=W*0.12;
+  const dep=x=>x<xsh?p.d:Math.max(3,p.d*(xs-x)/(xs-xsh));const fy=x=>x<xsh?bot:lp(bot,y0+4,(x-xsh)/(xs-xsh));const land=x=>y0-(x-xs)*sl;
+  c.fillStyle=LG(c,0,0,0,y0,[[0,'#8cc6ea'],[1,'#e6f2f7']]);c.fillRect(0,0,W,y0);
+  if(s.e<0.05){s.xw=ex;s.arr=-1}
+  const kv=3.2,A0px=Math.max(3,Math.min(26,q.Af*14));
+  let xw=s.xw;if(xw<xs){xw+=W*0.13*sqrt(dep(xw)/p.d)*dt*(s.e>0.6?1:0);s.xw=xw}else if(s.arr<0)s.arr=s.e;
+  const dl=dep(Math.min(xw,xs-1)),Apx=Math.min(80,A0px*(p.d/dl)**0.25),wid=Math.max(12,W*0.06*sqrt(dl/p.d));
+  const up=s.e<0.6?sm(s.e/0.6):1;
+  for(let i=0;i<5;i++){const x=((i*W*0.27+t*10)%(W+200))-100;puff(c,'#ffffff',x,y0*0.22+(i%3)*14,46+i*6,0.6)}
+  const surf=x=>{let y=y0+sin(x*0.045+t*2.2)*1.3+sin(x*0.012-t*1.1)*2.2;if(s.e<0.6){y-=A0px*up*exp(-(((x-ex)/(W*0.05))**2))}else if(s.arr<0){y-=Apx*exp(-(((x-xw+wid*0.6)/wid)**2));y+=Apx*0.45*exp(-(((x-xw-wid*0.9)/(wid*0.7))**2))}return y};
+  c.beginPath();c.moveTo(0,H);for(let x=0;x<=xs+2;x+=3)c.lineTo(x,surf(x));c.lineTo(xs+2,H);c.closePath();c.fillStyle=LG(c,0,y0,0,H,[[0,'#2a7fc4'],[1,'#0b2e52']]);c.fill();
+  c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=1.2;c.beginPath();for(let x=0;x<=xs;x+=3){const y=surf(x);x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+  if(s.e>=0.6&&s.arr<0&&Apx>6){for(let k=0;k<6;k++){const fx2=xw-wid*0.6+(k-2.5)*wid*0.18;puff(c,'#ffffff',fx2,surf(fx2)-2,3+Apx*0.12,0.55*cl((Apx-6)/20,0.2,1))}}
+  {const bx=W*0.36,by=surf(bx),ang=Math.atan2(surf(bx+6)-surf(bx-6),12);c.save();c.translate(bx,by);c.rotate(ang);poly(c,[[-14,-3],[14,-3],[9,4],[-9,4]],'#e9e2d6');c.fillStyle='#d64545';c.fillRect(-1,-22,2,19);poly(c,[[1,-21],[11,-6],[1,-6]],'#ffffff');c.restore()}
+  c.beginPath();c.moveTo(0,H);for(let x=0;x<=xs;x+=4)c.lineTo(x,fy(x));c.lineTo(xs,y0+4);for(let x=xs;x<=W;x+=4)c.lineTo(x,land(x));c.lineTo(W,H);c.closePath();c.fillStyle=LG(c,0,y0,0,H,[[0,'#c9b48a'],[1,'#6c5a3e']]);c.fill();
+  c.fillStyle='#e4572e';c.fillRect(ex-18,bot-4-(s.e<.6?up*6:6),36,6);tx(c,'رفع قاع البحر',ex,bot-22,{z:11});
+  let runP=0;if(s.arr>=0){const ta=s.e-s.arr;runP=ta<2.5?sm(ta/2.5):ta<6?1:1-sm((ta-6)/3);if(ta>11)s.e=0}
+  const runH=q.run*kv,xr=xs+(runH*runP)/sl;
+  const rr=rng(4);for(let x=xs+30;x<W-6;x+=34+rr()*12){const ly=land(x),wd=lp(0,1,cl((xr-x)/40,0,1)),hit=(runH*runP-(ly<y0?y0-ly:0))/kv;if(rr()<.35)roundTree(c,x,ly,26,'#3f7d3a',wd*(hit>1?.6:0));else house(c,x,ly,16,18+rr()*8,{tilt:hit>2?wd*0.5:0,squash:hit>3?wd*.6:0})}
+  if(runP>0){c.beginPath();c.moveTo(xs-6,y0);const topY=y0-runH*runP;c.lineTo(xs,topY+runH*runP*0.2);c.lineTo(xr,land(xr));for(let x=xr;x>=xs;x-=4)c.lineTo(x,land(x));c.closePath();c.fillStyle='rgba(42,127,196,.88)';c.fill()}
+  if(s.e>=0.6&&s.arr<0){const cx2=Math.min(xw,xs-20),sp=sqrt(9.81*dl)*3.6;tx(c,`${F(sp,0)} كم/س`,cx2,y0-Apx-24,{z:13});tx(c,`عمق ${F(dl,0)} م · ارتفاع ${F(q.Af*(p.d/dl)**0.25,1)} م`,cx2,y0-Apx-8,{z:11})}
+  tx(c,'المحيط المفتوح',W*0.3,H-24,{z:12,c:'rgba(255,255,255,.8)'});tx(c,'الجرف القاري',(xsh+xs)/2,H-24,{z:12,c:'rgba(255,255,255,.8)'});
+  if(runP>0.6)tx(c,`غمر حتى ${F(q.run,1)} م ارتفاعاً`,Math.min(W-90,xs+60),y0-runH-14,{z:12});
+  tx(c,'الارتفاعات مكبّرة رأسياً',10,14,{a:'left',z:11,c:'#234'  ,sh:false})}
+};
+
+/* ───────── الإعصار المداري ───────── */
+const hcat=V=>V<63?['منخفض مداري',0]:V<119?['عاصفة مدارية',0]:V<154?['الفئة 1',1]:V<178?['الفئة 2',2]:V<209?['الفئة 3',3]:V<252?['الفئة 4',4]:['الفئة 5',5];
+const vprof=(r,V,Rm)=>r<Rm?V*r/Rm:V*(Rm/r)**0.55;
+S.hurricane={color:'#2a9d8f',
+ params:[{k:'v',l:'سرعة الرياح القصوى المستمرة',min:60,max:345,st:1,v:215,u:'كم/س'},{k:'sst',l:'حرارة سطح المحيط',min:24,max:32,st:0.1,v:29.5,u:'°م'},{k:'rm',l:'نصف قطر أقصى رياح',min:10,max:90,st:1,v:35,u:'كم'},{k:'fs',l:'سرعة تقدم الإعصار',min:3,max:45,st:1,v:15,u:'كم/س'}],
+ presets:[['كاترينا 2005',{v:280,sst:30.5,rm:40,fs:20}],['هايان 2013',{v:315,sst:30.5,rm:20,fs:35}],['شاهين 2021 (عُمان)',{v:140,sst:29,rm:30,fs:10}],['عاصفة مدارية',{v:95,sst:27,rm:60,fs:20}]],
+ calc(p){const kt=p.v/1.852,ms=p.v/3.6,[cn,ci]=hcat(p.v),P=Math.max(860,1010-(kt/6.3)**(1/0.644)),surge=0.00028*kt*kt*(0.7+p.rm/100),rain=Math.min(2000,25.4*100/Math.max(2,p.fs/1.852)),PDI=1.15*1.5e-3*ms**3*PI*(2*p.rm*1000)**2,mpi=cl((p.sst-24)*45+30,0,350);
+  const nt=p.sst<26.5?'المحيط أبرد من 26.5 °م: فقد الإعصار وقوده وسيضعف سريعاً.':p.v>mpi?`الرياح تتجاوز الحد الأقصى الممكن عند ${F(p.sst,1)} °م (≈${F(mpi,0)} كم/س): سيضعف.`:`المحيط يسمح بشدة تصل إلى ≈${F(mpi,0)} كم/س.`;
+  return{big:[cn,'مقياس سافير-سمبسون'],sev:cl((p.v-60)/260,0,1),note:nt,
+  r:[['الضغط المركزي ≈',F(P,0),'هـ.ب'],['السرعة',F(ms,0)+' م/ث · '+F(kt,0)+' عقدة',''],['العرام البحري ≈',F(surge,1),'م'],['أمطار متوقعة ≈',F(rain,0),'مم'],['قطر العين ≈',F(p.rm*1.2,0),'كم'],['القدرة المبددة',F(PDI/1e12,1),'تيراواط'],['أقصى شدة يسمح بها المحيط',F(mpi,0),'كم/س'],['ضغط الرياح على الجدار',F(0.5*1.2*ms*ms/9.81,0),'كغ/م²']]}},
+ curve:{x:'البعد عن المركز (كم)',y:'سرعة الرياح (كم/س)',x0:0,x1:300,f:(x,p)=>vprof(x,p.v,p.rm),m:p=>p.rm,y0:0,ref:[119,'قوة الإعصار']},
+ init(s,W,H){const r=rng(9);s.P=[];const R=Math.min(W,H)*0.5;for(let i=0;i<1300;i++)s.P.push({r:R*(0.03+0.97*r()**1.15),a:r()*TAU,z:5+r()*16,o:r()});s.R=R},
+ draw(c,W,H,t,dt,p,s,r){const cx=W*0.55,cy=H*0.5,R=Math.min(W,H)*0.5,k=R/260,Rm=Math.max(5,p.rm*k),eye=Math.max(4,Rm*0.55),org=cl((p.sst-25.5)/3.5,0.1,1)*cl((p.v-50)/140,0.25,1);
+  c.fillStyle=RG(c,cx,cy,10,Math.max(W,H),[[0,'#0f4c75'],[1,'#071f33']]);c.fillRect(0,0,W,H);
+  c.fillStyle='#55703f';c.beginPath();c.moveTo(0,H*0.62);c.bezierCurveTo(W*0.12,H*0.66,W*0.1,H*0.82,W*0.24,H*0.9);c.lineTo(W*0.3,H);c.lineTo(0,H);c.fill();c.fillStyle='rgba(225,210,160,.5)';c.lineWidth=3;
+  const rot=(p.v/250)*1.1;
+  for(const q of s.P){const rr=q.r*(R/s.R);const V=vprof(rr/k,p.v,p.rm);const om=(V/250)*1.1*(40/Math.max(rr,eye))*0.9;q.a-=om*dt*0.6;if(rr<eye*0.9)continue;
+   const band=(0.5+0.5*cos(2*q.a+3.2*Math.log(rr/Rm)))**3,wall=exp(-(((rr-Rm*1.1)/(Rm*0.4))**2)),core=rr<Rm*2.2?0.35:0;let al=(0.05+(0.85*band+core)*org+0.9*wall)*(rr>R*0.85?Math.max(0,1-(rr-R*0.85)/(R*0.15)):1)*(0.55+q.o*0.45);
+   const x=cx+cos(q.a)*rr,y=cy+sin(q.a)*rr*0.96;puff(c,'#ffffff',x,y,q.z*cl(rr/(Rm*2.2),0.3,1),al*0.8)}
+  c.fillStyle=RG(c,cx,cy,0,eye*1.1,[[0,'rgba(12,60,95,1)'],[.7,'rgba(12,60,95,.85)'],[1,'rgba(12,60,95,0)']]);c.beginPath();c.arc(cx,cy,eye*1.1,0,TAU);c.fill();
+  if(Math.random()<dt*2*(p.v/250)*org){s.fl=0.25;s.fa=Math.random()*TAU;s.fr=Rm*(0.9+Math.random()*1.8)}
+  if(s.fl>0){s.fl-=dt;c.globalCompositeOperation='lighter';puff(c,'#cfe0ff',cx+cos(s.fa)*s.fr,cy+sin(s.fa)*s.fr,Rm*1.2,s.fl*3);c.globalCompositeOperation='source-over'}
+  tx(c,'العين',cx,cy,{z:12});
+  c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1;c.setLineDash([3,4]);c.beginPath();c.arc(cx,cy,Rm,0,TAU);c.stroke();c.setLineDash([]);tx(c,'جدار العين',cx+Rm*0.72,cy-Rm*0.72-10,{z:11});
+  const aa=-t*rot*0.4;c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.beginPath();c.arc(cx,cy,R*0.82,aa,aa-0.6,true);c.stroke();const ax=cx+cos(aa-0.6)*R*0.82,ay=cy+sin(aa-0.6)*R*0.82;c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.arc(ax,ay,4,0,TAU);c.fill();
+  tx(c,'دوران عكس عقارب الساعة (نصف الكرة الشمالي)',W-10,16,{a:'right',z:11});
+  const sb=100*k;c.fillStyle='#fff';c.fillRect(12,H-20,sb,3);tx(c,'100 كم',12+sb/2,H-32,{z:11});
+  c.strokeStyle='rgba(255,210,120,.8)';c.lineWidth=2;c.setLineDash([6,5]);c.beginPath();c.moveTo(cx,cy);c.lineTo(cx-R*0.75,cy+R*0.55);c.stroke();c.setLineDash([]);tx(c,`المسار · ${F(p.fs,0)} كم/س`,cx-R*0.55,cy+R*0.5,{z:11,c:'#ffd88a'})}
+};
+
+/* ───────── الإعصار القمعي ───────── */
+const ef=V=>V<105?['أقل من EF0',-1]:V<138?['EF0',0]:V<178?['EF1',1]:V<218?['EF2',2]:V<267?['EF3',3]:V<323?['EF4',4]:['EF5',5];
+S.tornado={color:'#6c757d',trig:'إعصار جديد',
+ params:[{k:'v',l:'سرعة الرياح (هبة 3 ثوانٍ)',min:90,max:500,st:1,v:250,u:'كم/س'},{k:'w',l:'عرض الإعصار',min:10,max:4200,st:10,v:400,u:'م'},{k:'len',l:'طول المسار',min:1,max:350,st:1,v:25,u:'كم'},{k:'cape',l:'طاقة عدم الاستقرار CAPE',min:300,max:6000,st:50,v:3000,u:'J/kg'},{k:'sh',l:'قص الرياح (0–6 كم)',min:0,max:40,st:1,v:24,u:'م/ث'}],
+ presets:[['مور 2013 (EF5)',{v:340,w:1700,len:22,cape:4500,sh:25}],['إل رينو 2013',{v:300,w:4200,len:26,cape:5000,sh:30}],['إعصار ضعيف',{v:120,w:50,len:2,cape:1200,sh:15}],['ولاية الثلاث 1925',{v:300,w:1200,len:350,cape:3500,sh:30}]],
+ calc(p){const[en,ei]=ef(p.v),ms=p.v/3.6,dp=1.2*ms*ms/100,w=sqrt(2*p.cape),stp=(p.cape/1500)*(p.sh/20),dwell=p.w/(50/3.6),q=0.5*1.2*ms*ms/9.81;
+  const D=['قرميد وأغصان متطايرة','نزع أسطح وقلب البيوت المتنقلة','اقتلاع أسقف كاملة وأشجار كبيرة','انهيار طوابق كاملة','تسوية المنازل المتينة','نزع البيوت عن أساساتها'];
+  return{big:[en,'مقياس فوجيتا المحسّن'],sev:cl((p.v-100)/380,0,1),note:(ei>=0?D[ei]+'. ':'')+(stp<1?'البيئة الجوية ضعيفة الدعم لأعاصير قوية.':stp<3?'بيئة داعمة لأعاصير قوية.':'بيئة مثالية لأعاصير عنيفة طويلة العمر.'),
+  r:[['انخفاض الضغط في القلب ≈',F(dp,0),'هـ.ب'],['السرعة',F(ms,0),'م/ث'],['ضغط الرياح ≈',F(q,0),'كغ/م²'],['تيار صاعد نظري',F(w,0),'م/ث'],['مؤشر البيئة (STP مبسط)',F(stp,1),''],['زمن مرور القمع بنقطة',F(dwell,0),'ث'],['المساحة المتأثرة',F(p.w/1000*p.len,1),'كم²']]}},
+ curve:{x:'سرعة الرياح (كم/س)',y:'انخفاض الضغط (هـ.ب)',x0:90,x1:500,f:x=>1.2*(x/3.6)**2/100,m:p=>p.v,y0:0,ref:null},
+ init(s,W,H){s.d=[];s.P=[];s.r=rng(21);s.bolt=null;s.bt=0},
+ draw(c,W,H,t,dt,p,s,r){const[, ei]=ef(p.v),y0=H*0.84,yb=H*0.24,fx=W*0.5+sin(s.e*0.22)*W*0.3,wg=10+46*log10(cl(p.w,10,4200)/10)/2.62,wt=wg*1.5+30,spin=p.v/60;
+  c.fillStyle=LG(c,0,0,0,y0,[[0,'#2b333b'],[.6,'#56636b'],[1,'#a2a98f']]);c.fillRect(0,0,W,y0);
+  ridge(c,W,y0-6,20,'#5c6b5a',8,y0);
+  c.fillStyle='rgba(120,130,140,.35)';for(let i=0;i<60;i++){const x=W*0.78+(i*37%140),yy=yb+((i*53+t*120)%(y0-yb));c.fillRect(x+ (yy-yb)*0.15,yy,1.2,14)}
+  for(let i=0;i<34;i++){const x=(i/33)*W*1.1-W*0.05,yy=yb-14+sin(i*1.7)*10;puff(c,'#2a2f35',x,yy,60+sin(i)*20,0.95)}
+  puff(c,'#30373e',fx,yb+12,wt*0.9+20,0.95);
+  c.fillStyle=LG(c,0,y0,0,H,[[0,'#6b7d4a'],[1,'#4a5a33']]);c.fillRect(0,y0,W,H-y0);
+  const rr=s.r;if(!s.d.length){const r2=rng(5);for(let x=30;x<W;x+=W/9)s.d.push({x:x+r2()*20,dm:0,tr:r2()<.4})}
+  for(const h of s.d){const dx=Math.abs(h.x-fx);if(dx<wg*1.4&&ei>=0)h.dm=Math.min(1,h.dm+dt*(0.25+ei*0.25));const lvl=h.dm*cl((ei+1)/6,0,1);
+   if(h.tr)roundTree(c,h.x,y0,34,'#3d6b35',lvl>0.2?lvl*(h.x<fx?-1:1)*1.3:sin(t*3+h.x)*0.05);else house(c,h.x,y0,26,20,{roof:'#7b4a33',noroof:lvl>0.25,squash:lvl>0.55?(lvl-0.5):0})}
+  const bend=x=>sin(x*0.018+t*0.9)*(12+20*(1-ei/5));
+  const steps=40;c.beginPath();for(let i=0;i<=steps;i++){const yy=lp(yb+20,y0,i/steps),w=lp(wt,wg,(i/steps)**0.6)/2;c.lineTo(fx+bend(yy)-w,yy)}for(let i=steps;i>=0;i--){const yy=lp(yb+20,y0,i/steps),w=lp(wt,wg,(i/steps)**0.6)/2;c.lineTo(fx+bend(yy)+w,yy)}c.closePath();
+  c.fillStyle=LG(c,fx-wt/2,0,fx+wt/2,0,[[0,'rgba(70,75,80,.92)'],[.5,'rgba(150,150,145,.92)'],[1,'rgba(60,64,70,.92)']]);c.fill();
+  c.strokeStyle='rgba(220,220,210,.35)';c.lineWidth=1.2;for(let yy=yb+24;yy<y0;yy+=7){const tt=(yy-yb)/(y0-yb),w=lp(wt,wg,tt**0.6)/2,ph=t*spin+yy*0.08;const x1=fx+bend(yy)+w*sin(ph),x2=fx+bend(yy)+w*sin(ph+1.2);c.beginPath();c.moveTo(x1,yy);c.lineTo(x2,yy+2);c.stroke()}
+  if(rr()<0.5)s.P.push({a:rr()*TAU,r:wg*(0.4+rr()*0.9),h:0,vh:15+rr()*(30+ei*20)});
+  for(let i=s.P.length-1;i>=0;i--){const q=s.P[i];q.a+=spin*0.5*dt;q.h+=q.vh*dt;if(q.h>40+ei*18){s.P.splice(i,1);continue}const x=fx+bend(y0)+cos(q.a)*q.r,yy=y0-q.h+sin(q.a)*q.r*0.25;c.fillStyle=i%3?'rgba(110,85,60,.8)':'rgba(60,50,40,.9)';c.fillRect(x,yy,3,3)}
+  puff(c,'#7a6a55',fx+bend(y0),y0-6,wg*0.9+10,0.45);
+  s.bt-=dt;if(s.bt<=0&&rr()<dt*0.3){s.bolt=bolt(rr,W*0.85+rr()*W*0.1,yb,W*0.8+rr()*W*0.15,y0,1);s.bt=0.25}
+  if(s.bt>0&&s.bolt){drawBolt(c,s.bolt,s.bt*3,2)}
+  tx(c,'قاعدة السحابة الفائقة',W*0.16,yb+6,{z:12});tx(c,'القمع',fx+wt/2+14,(yb+y0)/2,{a:'left',z:12});tx(c,'سحابة الحطام',fx+wg+14,y0-24,{a:'left',z:11})}
+};
+
+/* ───────── الشفق القطبي ───────── */
+const aur=p=>{const Kp=cl(0.3+(p.v-300)/170+Math.max(0,-p.bz)*0.28+log10(p.n/5)*0.6,0,9);return{Kp,P:1.6726e-6*p.n*p.v*p.v,r0:107.4*(p.n*p.v*p.v)**(-1/6),lat:66-2.6*Kp}};
+S.aurora={color:'#2ee59d',
+ params:[{k:'v',l:'سرعة الرياح الشمسية',min:280,max:1500,st:10,v:650,u:'كم/ث'},{k:'n',l:'كثافة البلازما',min:1,max:60,st:1,v:15,u:'بروتون/سم³'},{k:'bz',l:'المكوّن Bz للمجال المغناطيسي',min:-40,max:15,st:1,v:-12,u:'nT'}],
+ presets:[['ليلة هادئة',{v:380,n:5,bz:2}],['عاصفة متوسطة G2',{v:600,n:12,bz:-10}],['عاصفة مايو 2024',{v:850,n:30,bz:-40}],['كارينغتون 1859 (تقدير)',{v:1500,n:50,bz:-40}]],
+ calc(p){const a=aur(p),G=a.Kp>=5?'G'+Math.min(5,Math.floor(a.Kp)-4):'هادئ',tt=1.496e8/p.v/3600,B=Math.max(0,-p.bz)*1e-9,eps=1e7*p.v*1e3*B*B*(7*6.371e6)**2;
+  return{big:['Kp '+F(a.Kp,1),'العاصفة المغناطيسية: '+G],sev:a.Kp/9,note:p.bz>0?'Bz يتجه شمالاً: الغلاف المغناطيسي مغلق تقريباً أمام طاقة الرياح الشمسية.':a.Kp>=7?'الشفق الأحمر المرتفع يظهر في خطوط عرض منخفضة نادراً ما تراه.':'Bz جنوبي يفتح الباب: إعادة الاتصال المغناطيسي تنقل الطاقة إلى الغلاف.',
+  r:[['زمن الوصول من الشمس',F(tt,0),'ساعة'],['الضغط الديناميكي',F(a.P,1),'nPa'],['حدود الغلاف المغناطيسي',F(a.r0,1),'نصف قطر أرضي'],['حافة حلقة الشفق ≈',F(a.lat,0)+'°','عرض مغناطيسي'],['طاقة داخلة (أكاسوفو)',F(eps/1e9,0),'غيغاواط'],['الألوان المتوقعة',a.Kp>=6?'أخضر + أحمر + بنفسجي':a.Kp>=3?'أخضر + بنفسجي خافت':'أخضر خافت','']]}},
+ curve:{x:'مؤشر Kp',y:'حافة الشفق (عرض مغناطيسي °)',x0:0,x1:9,f:x=>66-2.6*x,m:p=>aur(p).Kp,y0:40,y1:68,ref:null},
+ init(s,W,H){const r=rng(13);s.st=[];for(let i=0;i<240;i++)s.st.push([r()*W,r()*H*0.66,r()*1.4+0.3,r()*TAU])},
+ draw(c,W,H,t,dt,p,s,r){const a=aur(p),I=cl(a.Kp/9,0.04,1),hz=H*0.66;
+  c.fillStyle=LG(c,0,0,0,hz,[[0,'#02050c'],[1,'#0b1d2c']]);c.fillRect(0,0,W,hz);
+  for(const q of s.st){c.fillStyle=`rgba(255,255,255,${0.35+0.35*sin(t*2+q[3])})`;c.fillRect(q[0],q[1],q[2],q[2])}
+  const curt=(flip)=>{c.globalCompositeOperation='lighter';for(let x=0;x<W;x+=3){const n=sin(x*0.011+t*0.35)*0.5+sin(x*0.027-t*0.6)*0.3+sin(x*0.004+t*0.15)*0.2;const yb=hz*(0.84-0.3*I)+n*26*(0.5+I);const hc=(50+hz*0.55*I)*(0.55+0.45*(0.5+0.5*sin(x*0.02+t*0.8)));const b=Math.min(1,(0.15+I)*(0.45+0.55*(0.5+0.5*sin(x*0.035+t*1.6+n*3))));
+    const g=c.createLinearGradient(0,yb,0,yb-hc);g.addColorStop(0,`rgba(140,80,255,${b*0.5*I})`);g.addColorStop(0.08,`rgba(70,255,150,${b*0.55})`);g.addColorStop(0.45,`rgba(60,230,140,${b*0.25})`);g.addColorStop(1,`rgba(255,60,90,${a.Kp>=5?b*0.35:0})`);
+    c.strokeStyle=g;c.lineWidth=3.2;c.beginPath();c.moveTo(x,flip?2*hz-yb+6:yb+6);c.lineTo(x,flip?2*hz-(yb-hc):yb-hc);c.stroke()}c.globalCompositeOperation='source-over'};
+  curt(false);
+  ridge(c,W,hz-6,46,'#050a10',17,hz+2);
+  c.fillStyle=LG(c,0,hz,0,H,[[0,'#06121c'],[1,'#02060b']]);c.fillRect(0,hz,W,H-hz);
+  c.save();c.globalAlpha=0.35;c.beginPath();c.rect(0,hz,W,H-hz);c.clip();curt(true);c.restore();
+  c.fillStyle='#03070c';for(let x=6;x<W;x+=16)pine(c,x,hz+4,18+((x*7)%14),'#03070c');
+  const bx=12,by=12,bw=170,bh=86;c.fillStyle='rgba(5,12,20,.75)';c.fillRect(bx,by,bw,bh);
+  const ey=by+bh/2,ex=bx+bw-38;c.fillStyle='#ffcf5c';c.beginPath();c.arc(bx+4,ey,14,-PI/2,PI/2);c.fill();
+  c.strokeStyle='rgba(255,210,120,.6)';c.lineWidth=1;for(let i=0;i<4;i++){const yy=ey-24+i*16,ox=(t*p.v/40+i*30)%60;c.beginPath();c.moveTo(bx+24+ox,yy);c.lineTo(bx+40+ox,yy);c.stroke()}
+  c.fillStyle='#4aa3ff';c.beginPath();c.arc(ex,ey,7,0,TAU);c.fill();const mp=a.r0*3.2;c.strokeStyle='#2ee59d';c.lineWidth=1.5;c.beginPath();c.ellipse(ex+mp*0.2,ey,mp,mp*1.25,0,PI*0.62,PI*1.38);c.stroke();
+  tx(c,'الشمس → الأرض',bx+bw/2,by+bh-9,{z:11,c:'#cfe'});tx(c,`حدود الغلاف ${F(a.r0,1)} Rₑ`,bx+bw/2,by+10,{z:10,c:'#9fd'})}
+};
+
+/* ───────── الفيضان ───────── */
+const fld=p=>{const C=cl(0.08+0.45*p.sat/100+0.45*p.imp/100-0.2*(p.sat/100)*(p.imp/100),0.05,0.95),tc=0.35*p.A**0.45,ARF=cl(1-0.08*log10(p.A),0.6,1),Q=0.278*C*p.i*p.A*Math.min(1,p.dur/tc)*ARF,B=20+4*sqrt(p.A),h=(Q*0.035/(B*sqrt(0.0015)))**0.6;return{C,tc,Q,B,h,fd:Math.max(0,(h-3)*0.6),v:Q/(B*Math.max(h,0.1))}};
+S.flood={color:'#3a86ff',trig:'ابدأ العاصفة',
+ params:[{k:'i',l:'شدة المطر',min:5,max:200,st:1,v:60,u:'مم/س'},{k:'dur',l:'مدة العاصفة',min:0.5,max:72,st:0.5,v:6,u:'ساعة'},{k:'sat',l:'تشبع التربة المسبق',min:0,max:100,st:1,v:70,u:'%'},{k:'imp',l:'الأسطح الصماء (التحضر)',min:0,max:100,st:1,v:45,u:'%'},{k:'A',l:'مساحة حوض التصريف',min:5,max:3000,st:5,v:250,u:'كم²'}],
+ presets:[['سيل صحراوي مفاجئ',{i:80,dur:2,sat:10,imp:5,A:150}],['جدة 2009',{i:70,dur:4,sat:30,imp:75,A:200}],['أمطار موسمية طويلة',{i:20,dur:72,sat:95,imp:20,A:3000}],['مطر عادي',{i:10,dur:2,sat:30,imp:30,A:100}]],
+ calc(p){const f=fld(p),tot=p.i*p.dur,vol=f.C*tot/1000*p.A*1e6,T=cl(exp((tot-50)/38),1,1000);const st=f.fd<=0?'الماء داخل المجرى':f.fd<0.3?'غمر خفيف: خطر على المشاة':f.fd<0.6?'السيارات تطفو وتنجرف':f.fd<1.5?'غمر المنازل':'غمر كارثي للطوابق الأرضية';
+  return{big:[f.fd>0?F(f.fd,1)+' م':'داخل الضفاف','عمق الغمر في السهل الفيضي'],sev:cl((f.h-2)/6,0,1),note:`${st}. تتحول ${F(f.C*100,0)}% من الأمطار إلى جريان سطحي.`,
+  r:[['معامل الجريان C',F(f.C,2),''],['ذروة التصريف',F(f.Q,0),'م³/ث'],['منسوب النهر',F(f.h,1),'م (الضفة 3 م)'],['سرعة التيار',F(f.v,1),'م/ث'],['زمن التركيز',F(f.tc,1),'ساعة'],['إجمالي المطر',F(tot,0),'مم'],['حجم الجريان',sci(vol,0),'م³'],['يعادل',sci(vol/2500,0),'مسبحاً أولمبياً'],['فترة التكرار ≈',T>=999?'> 1000 سنة':'1 كل '+F(T,0)+' سنة','']]}},
+ curve:{x:'شدة المطر (مم/س)',y:'منسوب النهر (م)',x0:5,x1:200,f:(x,p)=>fld({...p,i:x}).h,m:p=>p.i,y0:0,ref:[3,'حافة الضفة']},
+ init(s){s.lv=0;s.r=rng(31)},
+ draw(c,W,H,t,dt,p,s,r){const f=fld(p),cb=H*0.88,bank=H*0.7,kv=(cb-bank)/3,cxm=W*0.5,cw=W*0.07,fpL=W*0.16,fpR=W*0.84,hill=H*0.3;
+  const terr=x=>{if(Math.abs(x-cxm)<cw)return lp(cb,bank,((Math.abs(x-cxm))/cw)**3);if(x<fpL)return lp(hill,bank,sm(x/fpL));if(x>fpR)return lp(bank,hill+H*0.08,sm((x-fpR)/(W-fpR)));return bank+sin(x*0.05)*2};
+  const target=f.h*sm(s.e/7),lv=target;
+  c.fillStyle=LG(c,0,0,0,H,[[0,'#3d4650'],[1,'#8b98a3']]);c.fillRect(0,0,W,H);
+  for(let i=0;i<26;i++)puff(c,'#2c333a',(i/25)*W,20+sin(i*2.1)*12,70,0.9);
+  const nR=Math.round(40+p.i*2.4);c.strokeStyle='rgba(200,215,230,.45)';c.lineWidth=1;c.beginPath();for(let i=0;i<nR;i++){const x=(i*97.3+t*40)%W,yy=(i*53.7+t*(500+p.i*3))%H;c.moveTo(x,yy);c.lineTo(x-3,yy+12)}c.stroke();
+  const prof=[];for(let x=0;x<=W;x+=4)prof.push([x,terr(x)]);
+  poly(c,[...prof,[W,H],[0,H]],LG(c,0,bank,0,H,[[0,'#6b8f4e'],[.15,'#7a6449'],[1,'#4a3a2c']]));
+  const hs=[[W*0.24,30,18],[W*0.33,26,16],[W*0.66,30,20],[W*0.76,28,18],[W*0.92,30,20]];for(const h of hs)house(c,h[0],terr(h[0]),h[1],h[2],{roof:'#a2412f'});
+  const ys=cb-lv*kv;const fd=Math.max(0,bank-ys)/kv;
+  const carX=W*0.42,cy=terr(carX),fl=fd>0.3?Math.min((fd-0.3)*kv,30):0;c.save();c.translate(carX+(fd>0.6?sin(t)*3+s.e*2%40:0),cy-fl+sin(t*2)*(fl?1.5:0));c.fillStyle='#d64545';c.fillRect(-14,-10,28,8);c.fillRect(-8,-16,16,6);c.fillStyle='#222';c.beginPath();c.arc(-8,-1,3,0,TAU);c.arc(8,-1,3,0,TAU);c.fill();c.restore();
+  c.save();c.beginPath();c.moveTo(0,0);c.lineTo(W,0);for(let i=prof.length-1;i>=0;i--)c.lineTo(prof[i][0],prof[i][1]);c.closePath();c.clip();
+  c.fillStyle='rgba(84,64,40,.82)';c.fillRect(0,ys,W,H-ys);c.strokeStyle='rgba(220,200,160,.5)';c.lineWidth=1.5;c.beginPath();for(let x=0;x<W;x+=6)c.lineTo(x,ys+sin(x*0.08+t*3)*1.5);c.stroke();
+  c.strokeStyle='rgba(235,225,200,.55)';c.lineWidth=1;const nS=Math.round(8+p.i*0.25);for(let i=0;i<nS;i++){const ph=(t*2.2+i*0.37)%1,x=(i*131.7+Math.floor(t*2.2+i*0.37)*57.3)%W;c.globalAlpha=1-ph;c.beginPath();c.ellipse(x,ys+1,2+ph*9,1+ph*2.2,0,0,TAU);c.stroke()}c.globalAlpha=1;
+  for(let i=0;i<5;i++){const x=((i*W*0.23+t*(14+f.v*6))%(W+40))-20;c.save();c.translate(x,ys+sin(t*2+i)*1.5);c.rotate(sin(t*1.3+i)*0.15);c.fillStyle=i%2?'#6b4a2b':'#3d5a2a';c.fillRect(-10,-2,20,4);c.restore()}
+  c.restore();
+  const gx=W*0.6,gy=terr(gx);c.fillStyle='#f2f2f2';c.fillRect(gx-1.5,gy-2.2*kv,3,2.2*kv);[[0.15,'15 سم'],[0.3,'30 سم'],[0.6,'60 سم'],[1,'1 م'],[2,'2 م']].forEach(([m,l])=>{c.fillRect(gx-5,gy-m*kv,10,1.5);tx(c,l,gx+9,gy-m*kv,{a:'left',z:10})});
+  c.setLineDash([5,4]);c.strokeStyle='rgba(255,255,255,.6)';c.beginPath();c.moveTo(cxm-cw*1.6,bank);c.lineTo(cxm+cw*1.6,bank);c.stroke();c.setLineDash([]);tx(c,'حافة الضفة',cxm,bank-10,{z:11});
+  tx(c,`منسوب النهر ${F(lv,1)} م`,cxm,Math.min(cb-10,ys+16),{z:13});
+  if(s.e<7)tx(c,`الماء يرتفع… ${F(sm(s.e/7)*100,0)}%`,12,16,{a:'left',z:12})}
+};
+
+/* ───────── حرائق الغابات ───────── */
+const ffdi=p=>{const DF=cl(10-(p.fm-3)*0.35,1,10),FF=2*exp(-0.45+0.987*Math.log(DF)-0.0345*p.hum+0.0338*p.T+0.0234*p.wind),ros=0.0012*FF*15*exp(0.069*p.sl);return{DF,FF,ros}};
+S.wildfire={color:'#ff7b00',trig:'إشعال جديد',
+ params:[{k:'wind',l:'سرعة الرياح',min:0,max:90,st:1,v:35,u:'كم/س'},{k:'T',l:'درجة الحرارة',min:10,max:48,st:1,v:36,u:'°م'},{k:'hum',l:'الرطوبة النسبية',min:5,max:90,st:1,v:15,u:'%'},{k:'fm',l:'رطوبة الوقود',min:2,max:35,st:1,v:7,u:'%'},{k:'sl',l:'ميل المنحدر (صاعد مع الريح)',min:0,max:35,st:1,v:8,u:'°'}],
+ presets:[['يوم معتدل',{wind:12,T:24,hum:45,fm:18,sl:0}],['السبت الأسود 2009',{wind:70,T:46,hum:6,fm:3,sl:10}],['رياح جافة شديدة',{wind:85,T:30,hum:10,fm:4,sl:5}],['بعد المطر',{wind:20,T:20,hum:70,fm:30,sl:0}]],
+ calc(p){const f=ffdi(p),I=18000*1.5*(f.ros/3.6),Lf=0.0775*I**0.46,U=p.wind/1.609*0.4,LB=0.936*exp(0.2566*U)+0.461*exp(-0.1548*U)-0.397,area=PI/4*f.ros*(f.ros/LB)*100;
+  const R=f.FF<12?'منخفض إلى معتدل':f.FF<25?'مرتفع':f.FF<50?'مرتفع جداً':f.FF<75?'شديد':f.FF<100?'قصوى':'كارثي';
+  return{big:[F(f.FF,0),'مؤشر خطر الحرائق: '+R],sev:cl(f.FF/100,0,1),note:I>4000?'شدة اللهب تفوق قدرة الإطفاء المباشر؛ الأولوية لإخلاء الناس.':I>2000?'يمكن مكافحته بالطائرات والمعدات الثقيلة فقط.':'يمكن للفرق الأرضية مكافحته مباشرة.',
+  r:[['سرعة انتشار الجبهة',F(f.ros,2),'كم/س'],['شدة خط النار',F(I,0),'kW/m'],['طول اللهب',F(Lf,1),'م'],['نسبة الطول للعرض',F(LB,1),''],['المساحة بعد ساعة ≈',F(area,0),'هكتار'],['عامل الجفاف',F(f.DF,1),'/ 10'],['مسافة الجمر المتطاير ≈',F(cl(p.wind/40*(f.FF/40),0,30),1),'كم']]}},
+ curve:{x:'سرعة الرياح (كم/س)',y:'سرعة الانتشار (كم/س)',x0:0,x1:90,f:(x,p)=>ffdi({...p,wind:x}).ros,m:p=>p.wind,y0:0,ref:null},
+ init(s,W,H){const cs=Math.max(6,Math.floor(Math.min(W,H)/62)),C=Math.floor(W/cs),R=Math.floor(H/cs),r=rng(41);s.cs=cs;s.C=C;s.R=R;s.st=new Uint8Array(C*R);s.bt=new Uint8Array(C*R);s.fu=new Float32Array(C*R);s.acc=0;s.sm=[];s.r=r;s.dead=0;
+  for(let y=0;y<R;y++)for(let x=0;x<C;x++){const i=y*C+x;s.fu[i]=0.55+r()*0.45;const rv=Math.round(C*0.7+sin(y*0.18)*3);if(Math.abs(x-rv)<=0)s.st[i]=3;if(y===Math.round(R*0.25))s.st[i]=4}
+  for(let y=-2;y<=2;y++)for(let x=-1;x<=1;x++){const i=(Math.floor(R/2)+y)*C+Math.floor(C*0.1)+x;s.st[i]=1}
+  s.off=document.createElement('canvas');s.off.width=C;s.off.height=R;s.oc=s.off.getContext('2d');s.img=s.oc.createImageData(C,R)},
+ draw(c,W,H,t,dt,p,s,r){if(!s.st)return;const{C,R,cs}=s,f=ffdi(p),dry=cl(1-(p.fm-2)/33,0,1),pb=cl(0.05+0.55*(1-exp(-f.ros/1.2)),0.04,0.62),kw=p.wind/22,ks=p.sl/22,rr=s.r;
+  s.acc+=dt;let burning=0;
+  while(s.acc>0.07){s.acc-=0.07;const ns=s.st.slice();
+   for(let y=0;y<R;y++)for(let x=0;x<C;x++){const i=y*C+x;if(s.st[i]!==1)continue;burning++;s.bt[i]++;if(s.bt[i]>7){ns[i]=2;continue}
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=C||Y>=R)continue;const j=Y*C+X;if(s.st[j]!==0||ns[j]!==0)continue;const dl=Math.hypot(dx,dy);const pr=pb*s.fu[j]*exp(kw*dx/dl-kw*0.55)*exp(ks*dx/dl)/(dl*1.2);if(rr()<pr*0.5)ns[j]=1}
+    if(p.wind>15&&rr()<(p.wind-15)/2500*(0.5+dry)){const d=Math.round(rr()*p.wind/6+2),X=x+d,Y=y+Math.round((rr()-0.5)*4);if(X<C&&Y>=0&&Y<R){const j=Y*C+X;if(s.st[j]===0)ns[j]=1}}}
+   s.st=ns}
+  const D=s.img.data,g0=hx('#3f7d3a'),g1=hx('#a89a4a');
+  for(let i=0;i<C*R;i++){const st=s.st[i],o=i*4;let col;if(st===0){const v=s.fu[i];col=[lp(g0[0],g1[0],dry)*v,lp(g0[1],g1[1],dry)*v,lp(g0[2],g1[2],dry)*v]}else if(st===1){const fl=rr();col=fl<.4?[255,200,40]:fl<.8?[251,90,20]:[220,40,40]}else if(st===2)col=[38+s.fu[i]*14,34+s.fu[i]*10,30];else if(st===3)col=[58,127,176];else col=[140,138,130];D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255}
+  s.oc.putImageData(s.img,0,0);c.imageSmoothingEnabled=false;c.fillStyle='#222';c.fillRect(0,0,W,H);c.drawImage(s.off,0,0,C*cs,R*cs);c.imageSmoothingEnabled=true;
+  c.globalCompositeOperation='lighter';let nb=0,bc=0;for(let i=0;i<C*R;i++){if(s.st[i]===1){nb++;if(nb%3===0){const x=(i%C+0.5)*cs,y=(Math.floor(i/C)+0.5)*cs;puff(c,'#ff7a1a',x,y,cs*1.8,0.35)}if(rr()<0.02)s.sm.push({x:(i%C)*cs,y:Math.floor(i/C)*cs,a:0})}else if(s.st[i]===2)bc++}c.globalCompositeOperation='source-over';
+  for(let i=s.sm.length-1;i>=0;i--){const q=s.sm[i];q.a+=dt;q.x+=(p.wind*1.2+8)*dt;q.y-=10*dt;if(q.a>4){s.sm.splice(i,1);continue}puff(c,'#8d8a86',q.x,q.y,10+q.a*14,0.32*(1-q.a/4))}if(s.sm.length>300)s.sm.splice(0,s.sm.length-300);
+  if(!nb){s.dead+=dt;if(s.dead>2.5)S.wildfire.init(s,W,H)}else s.dead=0;
+  c.fillStyle='rgba(0,0,0,.55)';c.fillRect(10,10,190,52);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(24,30);c.lineTo(24+Math.min(60,p.wind),30);c.stroke();c.fillStyle='#fff';poly(c,[[24+Math.min(60,p.wind)+8,30],[24+Math.min(60,p.wind),25],[24+Math.min(60,p.wind),35]],'#fff');
+  tx(c,`الرياح ${F(p.wind,0)} كم/س ←`,190,30,{a:'right',z:11,sh:false});tx(c,`احترق: ${F(bc*0.09,0)} هكتار`,190,50,{a:'right',z:11,c:'#ffd29a',sh:false});
+  tx(c,'نهر (حاجز طبيعي)',(C*0.7)*cs,H-12,{z:11})}
+};
+
+/* ───────── الانهيار الأرضي ───────── */
+const fsF=p=>{const g=19,gw=9.81,b=rad(p.b),tau=g*p.z*sin(b)*cos(b),ct=p.c+p.veg/100*8,m=p.sat/100,FS=ct/tau+(1-m*gw/g)*Math.tan(rad(p.phi))/Math.tan(b),mc=(1-(1-ct/tau)*Math.tan(b)/Math.tan(rad(p.phi)))*g/gw;return{FS,mc,tau,ct}};
+S.landslide={color:'#a0522d',trig:'أعد المشهد',
+ params:[{k:'b',l:'زاوية المنحدر',min:10,max:60,st:1,v:35,u:'°'},{k:'sat',l:'تشبع التربة بالماء (المطر)',min:0,max:100,st:1,v:75,u:'%'},{k:'c',l:'تماسك التربة',min:0,max:25,st:0.5,v:4,u:'kPa'},{k:'phi',l:'زاوية الاحتكاك الداخلي',min:20,max:42,st:1,v:33,u:'°'},{k:'veg',l:'الغطاء النباتي',min:0,max:100,st:1,v:25,u:'%'},{k:'z',l:'عمق طبقة التربة',min:0.5,max:6,st:0.1,v:2.5,u:'م'}],
+ presets:[['منحدر جاف مستقر',{b:30,sat:10,c:6,phi:35,veg:70,z:2}],['بعد أمطار غزيرة',{b:35,sat:100,c:3,phi:32,veg:20,z:3}],['منحدر أُزيلت غابته',{b:38,sat:80,c:2,phi:33,veg:0,z:2.5}],['منحدر طيني عميق',{b:25,sat:90,c:5,phi:24,veg:30,z:5}]],
+ calc(p){const f=fsF(p),st=f.FS>=1.5?'مستقر':f.FS>=1.2?'مستقر بهامش ضيق':f.FS>=1?'حرج: أي محفز قد يطلقه':'انهيار',vol=100*120*p.z,Hd=120*sin(rad(p.b)),vv=2*9.81*Hd*(1-Math.tan(rad(p.phi*0.55))/Math.tan(rad(p.b))),v=vv>0?sqrt(vv):0;
+  return{big:['FS '+F(f.FS,2),st],sev:cl((1.6-f.FS)/1.0,0,1),note:f.mc>1?'المنحدر يبقى مستقراً حتى لو تشبع بالماء تماماً.':f.mc<0?'المنحدر غير مستقر حتى وهو جاف.':`سينهار المنحدر عند تشبع ${F(f.mc*100,0)}% تقريباً.`,
+  r:[['معامل الأمان FS',F(f.FS,2),''],['إجهاد القص الدافع',F(f.tau,1),'kPa'],['التماسك الكلي (مع الجذور)',F(f.ct,1),'kPa'],['التشبع الحرج',f.mc>1?'> 100%':f.mc<0?'0%':F(f.mc*100,0)+'%',''],['الحجم لكل 100 م عرض',sci(vol,0),'م³'],['سرعة الانزلاق المحتملة',f.FS<1?F(v*3.6,0)+' كم/س':'لا حركة','']]}},
+ curve:{x:'تشبع التربة %',y:'معامل الأمان FS',x0:0,x1:100,f:(x,p)=>fsF({...p,sat:x}).FS,m:p=>p.sat,y0:0,y1:3,ref:[1,'حد الانهيار']},
+ init(s){s.P=null},
+ draw(c,W,H,t,dt,p,s,r){const f=fsF(p),b=rad(p.b),toeX=W*0.24,toeY=H*0.82;let len=Math.min((W*0.95-toeX)/cos(b),(toeY-H*0.14)/sin(b));const topX=toeX+cos(b)*len,topY=toeY-sin(b)*len,zp=8+p.z*6,nx=sin(b),ny=cos(b);
+  c.fillStyle=LG(c,0,0,0,H,[[0,p.sat>50?'#7b8791':'#9cc7e2'],[1,'#dde6ea']]);c.fillRect(0,0,W,H);
+  const nR=Math.round(p.sat*1.2);c.strokeStyle='rgba(220,230,240,.5)';c.beginPath();for(let i=0;i<nR;i++){const x=(i*71.3+t*30)%W,y=(i*37.9+t*420)%H;c.moveTo(x,y);c.lineTo(x-2,y+10)}c.stroke();
+  poly(c,[[0,toeY],[toeX,toeY],[topX,topY],[W,topY],[W,H],[0,H]],'#6d6259');
+  const sP=(u,d)=>[lp(toeX,topX,u)-nx*d,lp(toeY,topY,u)-ny*d];
+  const fail=f.FS<1,pr=fail?sm((s.e-1.2)/4):0;
+  poly(c,[[0,toeY],[toeX,toeY],sP(0,0),...[0,0.25,0.5,0.75,1].map(u=>sP(u,zp)).slice(0),[W,topY-zp],[W,topY],[topX,topY],[toeX,toeY]],'#8b6a46');
+  const soil=[sP(0,0),sP(0,zp),sP(1,zp),sP(1,0)];poly(c,soil,'#8b6a46');
+  const wt=zp*(p.sat/100);if(wt>0)poly(c,[sP(0,0),sP(0,wt),sP(1,wt),sP(1,0)],'rgba(58,134,255,.35)');
+  poly(c,[[0,toeY],[toeX,toeY],[toeX,toeY-0.1],[0,toeY-0.1]],'#7a5a3a');c.fillStyle='#7a5a3a';c.fillRect(0,toeY-zp*0.4,toeX,zp*0.4);
+  c.fillStyle='#5f8a3c';c.fillRect(0,toeY-zp*0.4-3,toeX,3);
+  const hs=[[toeX*0.35,22],[toeX*0.72,26]];
+  if(fail&&s.e>1.2){if(!s.P){const rr2=rng(51);s.P=[];for(let i=0;i<300;i++){const u=0.3+rr2()*0.55,d=rr2()*zp;const q=sP(u,d);s.P.push({x:q[0],y:q[1],u,d,v:0,dn:false,tr:rr2()<p.veg/400})}}
+   poly(c,[sP(0.3,0),sP(0.3,zp*0.95),sP(0.85,zp*0.95),sP(0.85,0)],'#7d6d5e');
+   for(const q of s.P){if(!q.dn){q.v+=(1-f.FS+0.3)*260*dt;const dx=-cos(b)*q.v*dt,dy=sin(b)*q.v*dt;q.x+=dx;q.y+=dy;if(q.y>toeY-2-q.d*0.2){q.dn=true;q.vx=-q.v*cos(b)}}else{q.vx*=0.94;q.x+=q.vx*dt;q.y=Math.min(q.y,toeY-1-Math.max(0,(toeX-q.x))*0.03-q.d*0.35)}
+    c.fillStyle=q.tr?'#3d6b35':(q.d/zp>0.5?'#6e5236':'#8b6a46');c.fillRect(q.x,q.y,4,4)}
+  }else s.P=null;
+  const rr=rng(61),nT=Math.round(p.veg/7);for(let i=0;i<nT;i++){const u=0.05+rr()*0.9;if(fail&&s.e>1.2&&u>0.3&&u<0.85)continue;const q=sP(u,zp);pine(c,q[0],q[1],20+rr()*10,'#2f6b3a',0)}
+  for(const h of hs){const cover=s.P?s.P.filter(q=>q.dn&&Math.abs(q.x-h[0])<16).length:0;house(c,h[0],toeY-zp*0.4,h[1],18,{roof:'#a2412f',squash:cl(cover/40,0,0.85),tilt:cl(cover/60,0,0.3)})}
+  if(!fail&&f.FS<1.25){c.fillStyle='#3a2a1c';for(let i=0;i<3;i++){const q=sP(0.82+i*0.04,zp);poly(c,[[q[0]-3,q[1]],[q[0]+3,q[1]],[q[0],q[1]+8]],'#2b1f15')}tx(c,'تشققات شد عند القمة',sP(0.86,zp)[0],sP(0.86,zp)[1]-22,{z:11})}
+  const l1=sP(0.55,zp*0.3);tx(c,'منسوب المياه',l1[0]+14,l1[1]+16,{a:'left',z:11,c:'#cfe3ff'});
+  const l2=sP(0.45,-14);tx(c,'الصخر الأساسي',l2[0]+30,l2[1]+20,{a:'left',z:11});
+  c.strokeStyle='rgba(255,255,255,.75)';c.setLineDash([4,4]);c.beginPath();c.moveTo(...sP(0.3,0));c.lineTo(...sP(0.85,0));c.stroke();c.setLineDash([]);
+  tx(c,`${F(p.b,0)}°`,toeX+28,toeY-10,{z:12});
+  tx(c,f.FS<1?'FS < 1 — المنحدر ينهار':`FS = ${F(f.FS,2)}`,W-12,18,{a:'right',z:14,c:f.FS<1?'#ffb4a2':'#fff'});
+  if(fail&&s.e>12)s.e=0}
+};
+
+/* ───────── الانهيار الثلجي ───────── */
+const avl=p=>{const rho=Math.min(380,110+p.wind*2.2),h=p.snow/100,th=rad(p.th),tau=Math.max(1,rho*9.81*h*sin(th)*cos(th)),S0=(600+2400*(1-p.weak/100))*(p.T>-1?0.55:p.T>-5?0.85:1);let SI=S0/tau;if(p.th<25)SI*=2.6;if(h<0.1)SI=Math.max(SI,4);const dl=SI>=3?1:SI>=2?2:SI>=1.4?3:SI>=1?4:5;const vv=2*9.81*600*(sin(th)-0.25*cos(th));const v=vv>0?sqrt(vv)*cl(h/0.5,0.3,1):0;return{rho,h,tau,SI,dl,v,P:0.5*300*v*v/1000}};
+S.avalanche={color:'#4cc9f0',trig:'مرور متزلج',
+ params:[{k:'th',l:'زاوية المنحدر',min:15,max:55,st:1,v:38,u:'°'},{k:'snow',l:'سماكة اللوح الثلجي',min:0,max:200,st:1,v:70,u:'سم'},{k:'wind',l:'رياح تحمل الثلج',min:0,max:90,st:1,v:40,u:'كم/س'},{k:'weak',l:'ضعف الطبقة المدفونة',min:0,max:100,st:1,v:65,u:'%'},{k:'T',l:'درجة الحرارة',min:-25,max:5,st:1,v:-8,u:'°م'}],
+ presets:[['يوم آمن',{th:28,snow:20,wind:5,weak:10,T:-10}],['بعد عاصفة ورياح',{th:38,snow:90,wind:60,weak:60,T:-8}],['ذوبان ربيعي',{th:35,snow:60,wind:10,weak:40,T:3}],['منحدر لطيف',{th:20,snow:80,wind:30,weak:70,T:-5}]],
+ calc(p){const a=avl(p),mass=a.rho*a.h*100*300/1000,size=mass<10?1:mass<100?2:mass<1000?3:mass<10000?4:5,L=['منخفض','محدود','ملحوظ','مرتفع','شديد جداً'][a.dl-1];
+  return{big:['المستوى '+a.dl,'خطر الانهيارات: '+L],sev:(a.dl-1)/4,note:a.SI<1?'اللوح أثقل من قدرة الطبقة الضعيفة: انهيار تلقائي متوقع.':a.SI<1.4?'متوازن على الحافة؛ وزن متزلج واحد يكفي لإطلاقه.':p.th<28?'زاوية المنحدر أقل من 30° فنادراً ما ينزلق.':'الغطاء الثلجي متماسك نسبياً.',
+  r:[['مؤشر الاستقرار',F(a.SI,2),''],['إجهاد القص',F(a.tau,0),'Pa'],['كثافة اللوح',F(a.rho,0),'كغ/م³'],['السرعة القصوى ≈',F(a.v*3.6,0),'كم/س'],['ضغط الاصطدام',F(a.P,0),'kPa'],['الكتلة ≈',F(mass,0),'طن'],['الحجم (المقياس الكندي)',String(size),'/ 5']]}},
+ curve:{x:'زاوية المنحدر °',y:'مؤشر الاستقرار',x0:15,x1:55,f:(x,p)=>avl({...p,th:x}).SI,m:p=>p.th,y0:0,y1:4,ref:[1,'انهيار تلقائي']},
+ init(s){s.P=null;s.cl=[]},
+ draw(c,W,H,t,dt,p,s,r){const a=avl(p),th=rad(cl(p.th,15,55)),x0=W*0.06,y0=H*0.1;let len=Math.min((W*0.62)/cos(th),(H*0.72-y0)/sin(th));const x1=x0+cos(th)*len,y1=y0+sin(th)*len,nx=-sin(th),ny=-cos(th),thick=4+p.snow*0.09;
+  c.fillStyle=LG(c,0,0,0,H,[[0,'#5aa9e6'],[1,'#e8f4fb']]);c.fillRect(0,0,W,H);
+  ridge(c,W,H*0.45,90,'#c9dbe6',71,H);ridge(c,W,H*0.55,60,'#e9f2f7',73,H);
+  poly(c,[[x0,y0],[x1,y1],[W,y1],[W,H],[0,H],[0,y0]],'#5b5650');
+  const sp=(u,d)=>[lp(x0,x1,u)+nx*d,lp(y0,y1,u)+ny*d];
+  poly(c,[sp(0,0),sp(0,thick*0.45),sp(1,thick*0.45),sp(1,0)],'#d9e2e8');
+  poly(c,[sp(0,thick*0.45),sp(0,thick),sp(1,thick),sp(1,thick*0.45)],'#ffffff');
+  c.setLineDash([2,3]);c.strokeStyle=mix('#9ab','#e63946',p.weak/100);c.lineWidth=2;c.beginPath();c.moveTo(...sp(0,thick*0.45));c.lineTo(...sp(1,thick*0.45));c.stroke();c.setLineDash([]);
+  c.fillStyle='#fff';c.fillRect(x1,y1-thick*0.6,W-x1,thick*0.6);
+  const go=a.SI<1||(a.SI<1.4&&s.e>2.2),rel=go?(a.SI<1?1.0:2.3):99;
+  const sk=s.e<2.4?sp(0.25+s.e*0.06,thick+6):null;if(sk&&a.SI>=1||sk&&s.e<1){c.strokeStyle='#e63946';c.lineWidth=2.5;c.beginPath();c.moveTo(sk[0],sk[1]);c.lineTo(sk[0]+4,sk[1]-12);c.stroke();c.fillStyle='#222';c.beginPath();c.arc(sk[0]+5,sk[1]-15,3,0,TAU);c.fill();c.strokeStyle='#333';c.beginPath();c.moveTo(sk[0]-8,sk[1]+2);c.lineTo(sk[0]+10,sk[1]+6);c.stroke()}
+  const rr=rng(81),trees=[];for(let i=0;i<9;i++)trees.push(x1+20+i*((W-x1-40)/8));
+  const cab=x1+(W-x1)*0.62;
+  if(go&&s.e>rel){if(!s.P){const r2=rng(83);s.P=[];for(let i=0;i<340;i++){const u=0.18+r2()*0.6,d=thick*0.45+r2()*thick*0.55;const q=sp(u,d);s.P.push({x:q[0],y:q[1],v:0,fl:false,z:2+r2()*3})}}
+   const cr=sp(0.18,thick);c.strokeStyle='#335';c.lineWidth=2;c.beginPath();c.moveTo(...sp(0.18,thick*0.45));c.lineTo(...cr);c.stroke();tx(c,'خط التاج (الكسر)',cr[0]+8,cr[1]-12,{a:'left',z:11,c:'#123',sc:'rgba(255,255,255,.8)'});
+   poly(c,[sp(0.18,thick*0.45),sp(0.18,thick),sp(0.78,thick),sp(0.78,thick*0.45)],'#c9d6de');
+   const vm=Math.max(a.v,8)*2.2;for(const q of s.P){if(!q.fl){q.v=Math.min(vm,q.v+vm*0.6*dt);q.x+=cos(th)*q.v*dt;q.y+=sin(th)*q.v*dt;if(q.y>=y1-4){q.fl=true;q.vx=q.v}}else{q.vx*=0.97;q.x+=q.vx*dt;q.y=y1-3-q.z}
+    c.fillStyle='#f4f8fb';c.fillRect(q.x,q.y-q.z,q.z+1,q.z+1);if(rr()<0.03&&p.T<-2&&a.h>0.4)s.cl.push({x:q.x,y:q.y,a:0})}
+   for(let i=s.cl.length-1;i>=0;i--){const q=s.cl[i];q.a+=dt;q.y-=12*dt;q.x+=20*dt;if(q.a>3){s.cl.splice(i,1);continue}puff(c,'#ffffff',q.x,q.y-10,14+q.a*18,0.5*(1-q.a/3))}if(s.cl.length>220)s.cl.splice(0,s.cl.length-220);
+  }else{s.P=null;s.cl=[]}
+  const front=s.P?Math.max(...s.P.map(q=>q.x)):0;
+  for(const x of trees){const hit=s.P&&front>x&&a.P>60;pine(c,x,y1-thick*0.5,26,'#2d5a3c',hit?1.2:0)}
+  const ch=s.P&&front>cab&&a.P>30;house(c,cab,y1-thick*0.5,30,22,{roof:'#7a3b2e',squash:ch?0.8:0,tilt:ch?0.4:0});
+  tx(c,'لوح ثلجي جديد',sp(0.62,thick)[0]+10,sp(0.62,thick)[1]-16,{a:'left',z:11,c:'#123',sc:'rgba(255,255,255,.8)'});
+  tx(c,'الطبقة الضعيفة',sp(0.5,thick*0.45)[0]+16,sp(0.5,thick*0.45)[1]+16,{a:'left',z:11,c:'#fff'});
+  tx(c,`${F(p.th,0)}°`,x0+44,y0+8,{z:12,c:'#123',sc:'rgba(255,255,255,.8)'});
+  if(go&&s.e>rel+9)s.e=0;if(!go&&s.e>6){s.e=0}
+  if(!go&&s.e>2.6)tx(c,'الغطاء صمد: لم ينطلق انهيار',W/2,H*0.9,{z:14})}
+};
+
+/* ───────── العاصفة الرعدية ───────── */
+const tstm=p=>{const w=sqrt(2*p.cape),wr=w*0.5,top=cl(7+p.cape/600,6,18),F0=3.44e-5*top**4.9*(0.6+0.4*p.hum/100),hail=cl((wr/14)**2*(p.sh<10?0.5:1),0,20);return{w,wr,top,Fm:F0,hail}};
+S.thunderstorm={color:'#8e7dff',
+ params:[{k:'cape',l:'طاقة عدم الاستقرار CAPE',min:100,max:6000,st:50,v:2800,u:'J/kg'},{k:'hum',l:'الرطوبة في الطبقات الدنيا',min:30,max:100,st:1,v:70,u:'%'},{k:'sh',l:'قص الرياح',min:0,max:40,st:1,v:22,u:'م/ث'}],
+ presets:[['زخة صيفية',{cape:600,hum:60,sh:5}],['عاصفة متعددة الخلايا',{cape:2000,hum:75,sh:14}],['عاصفة فائقة',{cape:4500,hum:80,sh:30}],['عاصفة صحراوية جافة',{cape:1500,hum:35,sh:12}]],
+ calc(p){const q=tstm(p),rain=cl(10+p.cape/60*p.hum/100,5,200),gust=sqrt(2*0.35*p.cape*Math.max(0.2,1.2-p.hum/100))*3.6,type=p.sh<10?'خلية مفردة':p.sh<18||p.cape<1000?'متعددة الخلايا':'عاصفة فائقة (سوبرسل)';
+  return{big:[F(q.Fm,0)+' /د','ومضة برق في الدقيقة'],sev:cl(p.cape/5000*0.7+p.sh/40*0.3,0,1),note:`${type}. برد بقطر ≈ ${F(q.hail,1)} سم${q.hail>5?' قادر على تحطيم السيارات':''}.`,
+  r:[['نوع العاصفة',type,''],['ارتفاع قمة السحابة',F(q.top,1),'كم'],['التيار الصاعد (نظري / فعلي)',F(q.w,0)+' / '+F(q.wr,0),'م/ث'],['حجم البرد الأقصى',F(q.hail,1),'سم'],['شدة المطر',F(rain,0),'مم/س'],['هبات الرياح الهابطة',F(gust,0),'كم/س'],['طاقة البرق في الساعة',sci(q.Fm*60*1e9,0),'جول']]}},
+ curve:{x:'ارتفاع قمة السحابة (كم)',y:'ومضات في الدقيقة',x0:6,x1:18,f:(x,p)=>3.44e-5*x**4.9*(0.6+0.4*p.hum/100),m:p=>tstm(p).top,y0:0,ref:null},
+ init(s){s.key='';s.bl=null;s.ba=0;s.th=null},
+ draw(c,W,H,t,dt,p,s,r){const q=tstm(p),y0=H*0.88,yb=H*0.56,yt=Math.max(12,yb-(q.top/18)*(yb-14)),cx=W*0.42,tw=W*0.2,aw=W*0.24+p.sh*W*0.008,ah=Math.max(14,(yb-yt)*0.16);
+  const key=[W,H,p.cape,p.sh].join();if(s.key!==key){s.key=key;const r2=rng(91);s.pf=[];for(let i=0;i<130;i++){const yy=lp(yt+ah,yb,r2()),wv=tw*(0.55+0.45*(yy-yt)/(yb-yt));s.pf.push([cx+(r2()-0.5)*wv+(yb-yy)*p.sh*0.012,yy,18+r2()*24])}for(let i=0;i<70;i++){const xx=lp(cx-tw*0.7,cx+aw,r2());s.pf.push([xx+(yb-yt)*p.sh*0.012,yt+r2()*ah,14+r2()*16])}for(let i=0;i<30;i++)s.pf.push([cx+(r2()-0.5)*tw*1.4,yb-r2()*12,24+r2()*16])}
+  const fl=s.ba;c.fillStyle=LG(c,0,0,0,y0,[[0,mix('#1d2433','#6d7894',fl)],[1,mix('#56627a','#b8c2dd',fl)]]);c.fillRect(0,0,W,y0);
+  c.fillStyle='rgba(120,135,160,.35)';for(let i=0;i<120;i++){const x=cx-tw*0.5+((i*37)%tw)+(t*20)%6,yy=yb+((i*61+t*300)%(y0-yb));c.fillRect(x,yy,1,10)}
+  if(q.hail>=1){c.fillStyle='#e8f0ff';for(let i=0;i<Math.min(60,q.hail*10);i++){const x=cx-tw*0.3+((i*53)%(tw*0.6)),yy=yb+((i*71+t*380)%(y0-yb));c.beginPath();c.arc(x,yy,cl(q.hail*0.4,1,4),0,TAU);c.fill()}}
+  for(const f of s.pf){const sh=(f[1]-yt)/(yb-yt);puff(c,mix('#f2f4f8','#4a5063',sh),f[0],f[1],f[2],0.9)}
+  if(fl>0.05){c.globalCompositeOperation='lighter';puff(c,'#b8c6ff',cx,(yt+yb)/2,tw*1.1,fl*0.5);c.globalCompositeOperation='source-over'}
+  ridge(c,W,y0-4,14,'#1a2230',101,y0+2);c.fillStyle='#1d2a22';c.fillRect(0,y0,W,H-y0);for(let x=W*0.55;x<W;x+=14)house(c,x,y0,10,10+((x*13)%22),{noroof:true,col:'#141a22',win:'rgba(255,210,120,.6)'});
+  const rr=s.r||(s.r=rng(93));const rate=Math.min(3.5,q.Fm/60*5);if(rr()<rate*dt){const cg=rr()<0.35;const x0=cx+(rr()-0.5)*tw*0.6;s.bl=cg?bolt(rr,x0,yb-10,x0+(rr()-0.5)*100,y0,2):bolt(rr,cx-tw*0.4+rr()*tw*0.4,lp(yt,yb,0.4+rr()*0.3),cx+aw*0.6*rr(),lp(yt,yb,0.2+rr()*0.3),1);s.ba=1;if(cg){const d=2+rr()*12;s.th={d,tl:d/0.343,t0:s.e}}}
+  if(s.ba>0){if(s.bl)drawBolt(c,s.bl,s.ba,2.4);s.ba=Math.max(0,s.ba-dt*4)}
+  c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;for(let i=0;i<3;i++){const yy=yb-((t*q.wr*3+i*(yb-yt)/3)%(yb-yt-ah)),x=cx-8+i*8;c.beginPath();c.moveTo(x,yy+12);c.lineTo(x,yy);c.lineTo(x-4,yy+5);c.moveTo(x,yy);c.lineTo(x+4,yy+5);c.stroke()}
+  tx(c,'+ + +',cx+aw*0.3,yt+ah*0.5,{z:14,c:'#ffb3b3'});tx(c,'− − −',cx,lp(yt,yb,0.6),{z:14,c:'#9ad0ff'});tx(c,'+',cx-tw*0.2,yb-12,{z:13,c:'#ffb3b3'});
+  tx(c,'السندان',cx+aw*0.75,yt+ah+12,{z:12});tx(c,'التيار الصاعد',cx+tw*0.62,lp(yt,yb,0.55),{a:'left',z:12});tx(c,`قمة ${F(q.top,1)} كم`,cx-tw*0.7,yt+6,{a:'right',z:12});
+  if(s.th){const el=(s.e-s.th.t0)*3;const rem=s.th.tl-el;tx(c,rem>0?`صاعقة على بعد ${F(s.th.d,1)} كم — الرعد بعد ${F(rem,0)} ث`:`دوّى الرعد (${F(s.th.d,1)} كم)`,12,H-14,{a:'left',z:12});if(rem<-6)s.th=null}}
+};
+
+/* ───────── الجفاف ───────── */
+const drt=(p,mo)=>{const ETf=1+0.07*p.dT,wr=(p.P/100)/ETf,spi=cl((wr-1)/0.25*Math.min(1,sqrt(mo/3)),-3.5,3),resv=wr<1?cl(85-mo*(1-wr)*5*(0.6+p.use/100),0,100):cl(85+mo*2,0,100);return{ETf,wr,spi,soil:cl(55+spi*15,3,100),resv,gw:Math.max(0,(1-wr))*mo*0.35*(p.use/50),crop:cl((wr-1)*90,-95,15)}};
+const dcat=s=>s>-0.5?['لا جفاف','—']:s>-0.8?['D0','جاف غير طبيعي']:s>-1.3?['D1','جفاف معتدل']:s>-1.6?['D2','جفاف شديد']:s>-2?['D3','جفاف قاسٍ']:['D4','جفاف استثنائي'];
+S.drought={color:'#d4a017',trig:'شغّل الزمن من البداية',
+ params:[{k:'P',l:'الهطول مقارنة بالمعتاد',min:0,max:150,st:1,v:45,u:'%'},{k:'dT',l:'ارتفاع الحرارة عن المعتاد',min:0,max:5,st:0.1,v:1.8,u:'°م'},{k:'mo',l:'مدة النقص',min:1,max:48,st:1,v:18,u:'شهراً'},{k:'use',l:'ضخ المياه للري والمدن',min:0,max:100,st:1,v:60,u:'%'}],
+ presets:[['موسم عادي',{P:100,dT:0,mo:6,use:40}],['جفاف مفاجئ',{P:30,dT:3.5,mo:3,use:50}],['سوريا 2006–2010',{P:55,dT:1.2,mo:42,use:85}],['القصعة الغبارية',{P:60,dT:2,mo:48,use:70}]],
+ calc(p){const d=drt(p,p.mo),[cc,cn]=dcat(d.spi);
+  return{big:[cc,cn],sev:cl(-d.spi/3,0,1),note:p.dT>0?`الحرارة الزائدة ترفع التبخر بنحو ${F(p.dT*7,0)}%، فتعمّق الجفاف حتى مع المطر نفسه.`:'بلا احترار، يحدد الهطول وحده الشدة.',
+  r:[['مؤشر الجفاف (SPEI مبسط)',F(d.spi,2),''],['رطوبة التربة',F(d.soil,0),'% من السعة'],['مخزون الخزانات',F(d.resv,0),'%'],['انخفاض المياه الجوفية',F(d.gw,1),'م'],['تغير إنتاج المحاصيل',F(d.crop,0),'%'],['زيادة التبخر',F((d.ETf-1)*100,0),'%']]}},
+ curve:{x:'الأشهر',y:'المؤشر',x0:1,x1:48,f:(x,p)=>drt(p,x).spi,m:p=>p.mo,y0:-3.5,y1:2,ref:[-1.3,'جفاف شديد']},
+ init(s,W,H){const r=rng(111);s.cr=[];for(let i=0;i<90;i++){const x=W*0.48+r()*W*0.52,y=H*0.66+r()*H*0.32;s.cr.push([x,y,(r()-0.5)*40,(r()-0.5)*16])}s.dd=[]},
+ draw(c,W,H,t,dt,p,s,r){const mo=Math.min(p.mo,1+s.e*2.5),d=drt(p,mo),sv=cl(-d.spi/3,0,1),y0=H*0.6;
+  c.fillStyle=LG(c,0,0,0,y0,[[0,mix('#6fb4e6','#d8b98a',sv)],[1,mix('#dcefff','#f4dcae',sv)]]);c.fillRect(0,0,W,y0);
+  const sr=26+p.dT*5;c.fillStyle=RG(c,W*0.85,H*0.16,sr*0.6,sr*3,[[0,'rgba(255,240,180,.9)'],[1,'rgba(255,200,100,0)']]);c.fillRect(0,0,W,y0);c.fillStyle='#fff3c4';c.beginPath();c.arc(W*0.85,H*0.16,sr*0.6,0,TAU);c.fill();
+  ridge(c,W,y0-6,26,mix('#8aa37a','#c4a77a',sv),121,y0);
+  c.fillStyle=mix('#6f8f3d','#c9a66b',sv);c.fillRect(0,y0,W,H-y0);
+  c.strokeStyle=`rgba(80,55,30,${sv*0.8})`;c.lineWidth=1.3;c.beginPath();for(const q of s.cr){c.moveTo(q[0],q[1]);c.lineTo(q[0]+q[2],q[1]+q[3]);c.lineTo(q[0]+q[2]*1.6,q[1]-q[3]*0.6)}c.stroke();
+  const bx0=W*0.04,bx1=W*0.44,bt=y0+H*0.3,lev=d.resv/100;c.fillStyle=mix('#8a7255','#b08e62',sv);c.beginPath();c.moveTo(bx0,y0);c.quadraticCurveTo((bx0+bx1)/2,bt*1.04,bx1,y0);c.fill();
+  const wl=lp(bt-4,y0+2,lev);c.save();c.beginPath();c.moveTo(bx0,y0);c.quadraticCurveTo((bx0+bx1)/2,bt*1.04,bx1,y0);c.clip();c.fillStyle='rgba(255,255,255,.55)';c.fillRect(bx0,y0+2,bx1-bx0,Math.max(0,wl-y0-2));c.fillStyle=LG(c,0,wl,0,bt,[[0,'#3c8dbc'],[1,'#1d5679']]);c.fillRect(bx0,wl,bx1-bx0,bt-wl+10);c.restore();
+  tx(c,`الخزان ${F(d.resv,0)}%`,(bx0+bx1)/2,y0-14,{z:12});
+  for(let i=0;i<14;i++){const x=W*0.5+i*(W*0.46/13),h=lp(34,14,sv),dr=sv*0.9;c.strokeStyle=mix('#3f8a2e','#8a6a3a',sv);c.lineWidth=2;c.beginPath();c.moveTo(x,y0+12);c.lineTo(x,y0+12-h);c.stroke();c.fillStyle=mix('#4caf50','#a1814f',sv);for(const sd of[-1,1]){c.save();c.translate(x,y0+12-h*0.6);c.rotate(sd*(0.6+dr));c.beginPath();c.ellipse(sd*6,0,7,2.5,0,0,TAU);c.fill();c.restore()}}
+  roundTree(c,W*0.93,y0+4,70,mix('#3d7a35','#9b7b4c',sv),0);
+  if(sv>0.55){if(s.dd.length<2&&Math.random()<0.01)s.dd.push({x:W*0.55,a:0});for(let i=s.dd.length-1;i>=0;i--){const q=s.dd[i];q.a+=dt;q.x+=14*dt;if(q.a>6){s.dd.splice(i,1);continue}for(let k=0;k<14;k++){const yy=y0+8-k*5,rr=3+k*1.3;puff(c,'#c8a877',q.x+sin(t*6+k)*rr,yy,rr+4,0.25*(1-q.a/6))}}}
+  c.strokeStyle='rgba(255,255,255,.18)';for(let i=0;i<4;i++){c.beginPath();for(let x=0;x<W;x+=8)c.lineTo(x,y0-4-i*5+sin(x*0.05+t*3+i)*1.5*p.dT);c.stroke()}
+  tx(c,`الشهر ${F(mo,0)} من ${p.mo}`,12,16,{a:'left',z:13});tx(c,`رطوبة التربة ${F(d.soil,0)}%`,W*0.72,H-14,{z:12})}
+};
+
+/* ───────── العاصفة الرملية ───────── */
+const sand=p=>{const U=p.wind/3.6,us=0.0434*U,D=p.gs*1e-6;let ut=sqrt(0.0123*(2650/1.23*9.81*D+3e-4/(1.23*D)));ut*=1+(100-p.dry)/100*1.2;ut*=1+p.veg/35;const Q=us>ut?2.61*1.23/9.81*us**3*(1-ut/us)*(1+ut/us)**2:0,fine=cl(1-(p.gs-2)/220,0.12,1),C=40+Q*fine*3e5,vis=cl(10**(3.4-0.8*log10(C)),0.02,50),vs=2650*9.81*Math.min(D,2e-5)**2/(18*1.8e-5),dist=Math.min(10000,U*(2000/vs)/1000);return{us,ut,Q,C,vis,dist}};
+S.sandstorm={color:'#d08c3c',trig:'جبهة غبار جديدة',
+ params:[{k:'wind',l:'سرعة الرياح',min:10,max:120,st:1,v:70,u:'كم/س'},{k:'dry',l:'جفاف التربة',min:0,max:100,st:1,v:90,u:'%'},{k:'gs',l:'حجم الحبيبات',min:2,max:500,st:1,v:80,u:'ميكرون'},{k:'veg',l:'الغطاء النباتي',min:0,max:80,st:1,v:5,u:'%'}],
+ presets:[['هبوب فينيكس 2011',{wind:80,dry:95,gs:60,veg:5}],['رياح خفيفة',{wind:20,dry:80,gs:150,veg:10}],['تربة رطبة بعد المطر',{wind:70,dry:30,gs:80,veg:15}],['عاصفة صحراوية عاتية',{wind:110,dry:100,gs:40,veg:0}]],
+ calc(p){const q=sand(p),cat=q.vis<0.05?'عاصفة شديدة جداً':q.vis<0.2?'عاصفة غبار شديدة':q.vis<1?'عاصفة غبار':q.us>q.ut?'غبار متصاعد':'هواء صافٍ نسبياً';
+  return{big:[q.vis<1?F(q.vis*1000,0)+' م':F(q.vis,1)+' كم','مدى الرؤية'],sev:cl((log10(q.C)-2)/3,0,1),note:q.us<q.ut?'الرياح أضعف من عتبة تحريك الحبيبات: لا عاصفة.':`${cat}. التدفق يتضاعف تقريباً مع مكعب سرعة الرياح.`,
+  r:[['سرعة الاحتكاك u*',F(q.us,2),'م/ث'],['عتبة الحركة u*t',F(q.ut,2),'م/ث'],['تدفق الرمل',F(q.Q*1000,1),'غ/م/ث'],['تركيز الغبار PM10 ≈',sci(q.C,0),'µg/m³'],['التصنيف',cat,''],['مسافة سفر الغبار الدقيق',F(q.dist,0),'كم']]}},
+ curve:{x:'سرعة الرياح (كم/س)',y:'الرؤية (كم)',x0:10,x1:120,f:(x,p)=>Math.min(12,sand({...p,wind:x}).vis),m:p=>p.wind,y0:0,y1:12,ref:[1,'حد عاصفة الغبار']},
+ init(s){s.P=[];s.r=rng(131)},
+ draw(c,W,H,t,dt,p,s,r){const q=sand(p),y0=H*0.78,den=cl(1-q.vis/10,0,0.93),act=q.us>q.ut,fx=act?W*1.15-s.e*(W*0.05+p.wind*W*0.002):W*2;
+  c.fillStyle=LG(c,0,0,0,y0,[[0,'#8fc3e6'],[1,'#f2deb5']]);c.fillRect(0,0,W,y0);
+  puff(c,'#fff6d8',W*0.2,H*0.18,40,1-den*0.8);
+  ridge(c,W,y0-20,40,'#e2b97c',141,H);
+  c.fillStyle='#b98b55';for(let x=W*0.3;x<W*0.95;x+=W*0.13)house(c,x,y0-12,26,20+((x*7)%30),{noroof:true,col:'#c9a171',win:'rgba(90,60,30,.6)'});
+  for(const x of[W*0.12,W*0.24,W*0.62]){const lean=-cl(p.wind/120,0,1)*0.5;c.save();c.translate(x,y0);c.rotate(lean);c.strokeStyle='#6b4a2b';c.lineWidth=4;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(4,-30,0,-60);c.stroke();c.fillStyle='#3e6b35';for(let k=0;k<6;k++){c.save();c.translate(0,-60);c.rotate(-1.2+k*0.5+lean*1.5+sin(t*4+k)*0.08*p.wind/60);c.beginPath();c.ellipse(16,0,18,4,0,0,TAU);c.fill();c.restore()}c.restore()}
+  c.fillStyle=LG(c,0,y0-20,0,H,[[0,'#e8c38a'],[1,'#c99a5b']]);c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=8)c.lineTo(x,y0+sin(x*0.012)*8+sin(x*0.03)*4);c.lineTo(W,H);c.fill();
+  if(act){if(s.P.length<260)for(let i=0;i<6;i++)s.P.push({x:W+20*s.r(),y:y0,vx:-(40+p.wind*5)*(0.6+s.r()*0.6),vy:0,g:0});}
+  c.fillStyle='rgba(160,110,60,.8)';for(let i=s.P.length-1;i>=0;i--){const k=s.P[i];k.x+=k.vx*dt;k.vy+=320*dt;k.y+=k.vy*dt;if(k.y>y0+4){k.y=y0+4;k.vy=-(40+s.r()*80)*(q.us/Math.max(q.ut,0.1))}if(k.x<-10||!act){s.P.splice(i,1);continue}c.fillRect(k.x,k.y,2,2)}
+  if(act){const hw=H*(0.3+0.55*den);c.save();c.beginPath();c.rect(fx,0,W*2,H);c.clip();c.fillStyle=`rgba(176,120,62,${den})`;c.fillRect(0,0,W,H);c.restore();
+   const r2=rng(151);for(let i=0;i<40;i++){const yy=y0-r2()*hw,xx=fx+r2()*40-10+sin(t*1.5+i)*8;puff(c,i%2?'#a0703d':'#c08a4f',xx,yy,30+r2()*50,0.85)}
+   if(fx<-W*0.4&&s.e>30)s.e=0}
+  tx(c,act?`رؤية ${q.vis<1?F(q.vis*1000,0)+' م':F(q.vis,1)+' كم'}`:'الرياح دون العتبة',12,16,{a:'left',z:13});tx(c,'القفز (Saltation)',W*0.5,y0+20,{z:11})}
+};
+
+/* ───────── اصطدام النيازك ───────── */
+const met=p=>{const D=10**p.D,rho=p.rho,v=p.v*1000,th=rad(p.th),m=rho*PI/6*D**3,E=0.5*m*v*v,kt=E/4.184e12,Mt=kt/1000,air=(rho<2000&&D<150)||(rho<5000&&D<70)||D<25,hA=cl(45-0.6*D*(rho/3000),3,80);let Dtc=1.161*(rho/2500)**(1/3)*D**0.78*v**0.44*9.81**-0.22*sin(th)**(1/3),Dfr=Dtc<3200?1.25*Dtc:1.17*(Dtc/1000)**1.13/(3.2**0.13)*1000;return{D,m,E,kt,Mt,air,hA,Dfr:air?0:Dfr,r5:4.6*Math.cbrt(Mt),r1:11*Math.cbrt(Mt),T:109*Mt**0.78,Mag:0.67*log10(E)-5.87}};
+S.meteor={color:'#ff3d7f',trig:'أطلق الجسم',
+ params:[{k:'D',l:'قطر الجسم',min:0,max:4,st:0.02,v:1.3,u:'م',fmt:v=>{const d=10**v;return d<1000?F(d,d<10?1:0)+' م':F(d/1000,1)+' كم'}},{k:'v',l:'سرعة الدخول',min:11,max:72,st:1,v:19,u:'كم/ث'},{k:'rho',l:'الكثافة',min:900,max:8000,st:100,v:3300,u:'كغ/م³',fmt:v=>F(v,0)+(v<1500?' (جليدي)':v<5000?' (صخري)':' (حديدي)')},{k:'th',l:'زاوية الدخول',min:10,max:90,st:1,v:45,u:'°'}],
+ presets:[['تشيليابينسك 2013',{D:1.3,v:19,rho:3300,th:18}],['تونغوسكا 1908',{D:1.74,v:15,rho:3000,th:35}],['حفرة بارينجر',{D:1.7,v:13,rho:7800,th:45}],['تشيكشولوب',{D:4,v:20,rho:2600,th:60}]],
+ calc(p){const q=met(p),eng=q.Mt>=1?F(q.Mt,q.Mt<10?1:0)+' ميغاطن':q.kt>=1?F(q.kt,0)+' كيلوطن':F(q.kt*1000,1)+' طن';
+  return{big:[eng,'الطاقة بمكافئ TNT'],sev:cl((log10(Math.max(q.kt,1e-3))+1)/7,0,1),note:q.air?`ينفجر في الجو على ارتفاع ≈ ${F(q.hA,0)} كم دون أن يصنع حفرة.`:q.Dfr>100000?'اصطدام بحجم ينهي عصراً جيولوجياً: شتاء عالمي وانقراض جماعي.':`يصل إلى الأرض ويحفر حفرة قطرها ≈ ${q.Dfr<1000?F(q.Dfr,0)+' م':F(q.Dfr/1000,1)+' كم'}.`,
+  r:[['الكتلة',sci(q.m/1000,0),'طن'],['الطاقة',sci(q.E,1),'جول'],['يعادل قنابل هيروشيما',sci(q.kt/15,0),''],['قطر الحفرة',q.air?'انفجار جوي':q.Dfr<1000?F(q.Dfr,0)+' م':F(q.Dfr/1000,1)+' كم',''],['نطاق الدمار الشديد (5 psi)',F(q.r5,1),'كم'],['نطاق تحطم النوافذ (1 psi)',F(q.r1,0),'كم'],['زلزال مكافئ',q.air?'—':'M '+F(q.Mag,1),''],['يتكرر مرة كل ≈',q.T<1?'أقل من سنة':sci(q.T,0)+' سنة','']]}},
+ curve:{x:'log₁₀ القطر (م)',y:'log₁₀ الطاقة (كيلوطن)',x0:0,x1:4,f:(x,p)=>log10(met({...p,D:x}).kt),m:p=>p.D,ref:null},
+ init(s){s.r=rng(171);s.ej=[]},
+ draw(c,W,H,t,dt,p,s,r){const q=met(p),y0=H*0.7,ix=W*0.56,th=rad(p.th),Wk=Math.max(q.r1*2.6,q.Dfr/1000*3.2,1.5),kx=W/Wk,e=s.e;
+  const flash=e>2&&e<2.8?1-(e-2)/0.8:0;
+  c.fillStyle=LG(c,0,0,0,y0,[[0,'#3f7fbf'],[1,'#dbe8f2']]);c.fillRect(0,0,W,y0);
+  c.fillStyle=LG(c,0,y0,0,H,[[0,'#8a7350'],[1,'#4e3d2b']]);c.fillRect(0,y0,W,H-y0);c.fillStyle='#6b8f4e';c.fillRect(0,y0-3,W,3);
+  const altY=q.air?Math.max(20,y0-(q.hA/50)*(y0-20)):y0;
+  const sx=ix-cos(th)*(y0+40)/Math.max(sin(th),0.15),sy=-40,pr=sm(e/2);const mx=lp(sx,ix,pr),my=lp(sy,altY,pr);
+  if(e<2){c.strokeStyle=LG(c,sx,sy,mx,my,[[0,'rgba(255,255,255,0)'],[1,'rgba(255,220,150,.95)']]);c.lineWidth=2+log10(q.D+1)*2.5;c.lineCap='round';c.beginPath();c.moveTo(lp(sx,mx,0.3),lp(sy,my,0.3));c.lineTo(mx,my);c.stroke();puff(c,'#ffe7b0',mx,my,10+log10(q.D+1)*6,1)}
+  const shR=e>2?(e-2)*Wk/6:0,shPx=shR*kx;
+  const rr=rng(173);for(let x=8;x<W;x+=14){const dk=Math.abs(x-ix)/kx;const hit=e>2&&dk<shR;const fall=hit?(dk<q.r5?1.45:dk<q.r1?0.5*(1-(dk-q.r5)/(q.r1-q.r5)):0):0;pine(c,x,y0-1,12+rr()*6,'#2f5a33',fall*(x<ix?-1:1))}
+  if(!q.air&&e>2){const cw=Math.max(6,q.Dfr/1000*kx),cd=Math.max(3,cw*0.2),op=sm((e-2)/0.6);c.fillStyle='#3a2c20';c.beginPath();c.ellipse(ix,y0,cw/2*op,cd*op,0,0,PI);c.fill();c.fillStyle='#9a8260';c.beginPath();c.ellipse(ix-cw/2*op,y0,cw*0.08,cw*0.04,0,PI,TAU);c.ellipse(ix+cw/2*op,y0,cw*0.08,cw*0.04,0,PI,TAU);c.fill();
+   if(e<2.6&&s.ej.length<200)for(let i=0;i<8;i++){const a=PI+rr()*PI;s.ej.push({x:ix,y:y0,vx:cos(a)*(80+s.r()*160),vy:sin(a)*(120+s.r()*200)})}
+   tx(c,`حفرة ${q.Dfr<1000?F(q.Dfr,0)+' م':F(q.Dfr/1000,1)+' كم'}`,ix,y0+cd+18,{z:12})}
+  for(let i=s.ej.length-1;i>=0;i--){const k=s.ej[i];k.vy+=260*dt;k.x+=k.vx*dt;k.y+=k.vy*dt;if(k.y>y0){s.ej.splice(i,1);continue}c.fillStyle='#4a3a2a';c.fillRect(k.x,k.y,3,3)}
+  if(e>2){const fb=Math.min(W*0.3,8+log10(q.kt+1)*14)*(e<3?sm((e-2)/0.4):1);const al=e<6?1-(e-2)/4:0;if(al>0){puff(c,'#ffd27a',ix,altY,fb*1.4,al*0.9);puff(c,'#ffffff',ix,altY,fb*0.6,al)}
+   if(e>2.6&&e<8){const cl2=(e-2.6)/5.4;for(let k=0;k<8;k++)puff(c,'#7a6a5c',ix+sin(k*2.1)*fb*0.6,altY-cl2*80-k*6,fb*(0.6+cl2),0.5*(1-cl2))}
+   if(shPx<W*1.2){c.strokeStyle=`rgba(255,255,255,${cl(1-shR/(q.r1*1.3),0,0.8)})`;c.lineWidth=2;c.beginPath();c.ellipse(ix,y0,shPx,shPx*0.18,0,PI,TAU);c.stroke()}}
+  if(flash){c.fillStyle=`rgba(255,250,235,${flash*0.85})`;c.fillRect(0,0,W,H)}
+  if(q.air&&e>2)tx(c,`انفجار جوي على ${F(q.hA,0)} كم`,ix,altY-30,{z:12});
+  const sb=Math.pow(10,Math.floor(log10(Wk/4))),sbp=sb*kx;c.fillStyle='#fff';c.fillRect(12,H-18,sbp,3);tx(c,sb>=1?F(sb,0)+' كم':F(sb*1000,0)+' م',12+sbp/2,H-30,{z:11});
+  if(e>10){s.e=0;s.ej=[]}}
+};
+
+/* ───────── موجة الحر ───────── */
+const heat=p=>{const T=p.T+0.3*p.uhi,RH=p.rh,Tf=T*9/5+32;let HI=0.5*(Tf+61+((Tf-68)*1.2)+RH*0.094);if((HI+Tf)/2>=80){HI=-42.379+2.04901523*Tf+10.14333127*RH-0.22475541*Tf*RH-0.00683783*Tf*Tf-0.05481717*RH*RH+0.00122874*Tf*Tf*RH+0.00085282*Tf*RH*RH-0.00000199*Tf*Tf*RH*RH;if(RH<13&&Tf<112)HI-=((13-RH)/4)*sqrt((17-Math.abs(Tf-95))/17);else if(RH>85&&Tf<87)HI+=((RH-85)/10)*((87-Tf)/5)}const HIc=(HI-32)*5/9,Tw=T*Math.atan(0.151977*sqrt(RH+8.313659))+Math.atan(T+RH)-Math.atan(RH-1.676331)+0.00391838*RH**1.5*Math.atan(0.023101*RH)-4.686035;return{T,HI:HIc,Tw,Tn:p.T-12+p.uhi}};
+S.heatwave={color:'#e63946',
+ params:[{k:'T',l:'درجة الحرارة العظمى',min:25,max:55,st:0.5,v:44,u:'°م'},{k:'rh',l:'الرطوبة النسبية',min:5,max:95,st:1,v:35,u:'%'},{k:'days',l:'مدة الموجة',min:1,max:21,st:1,v:6,u:'أيام'},{k:'uhi',l:'الجزيرة الحرارية الحضرية',min:0,max:8,st:0.5,v:4,u:'°م'}],
+ presets:[['صيف صحراوي جاف',{T:47,rh:12,days:7,uhi:3}],['ساحل خليجي رطب',{T:40,rh:65,days:5,uhi:3}],['أوروبا 2003',{T:38,rh:40,days:14,uhi:5}],['حد البقاء',{T:41,rh:80,days:2,uhi:2}]],
+ calc(p){const h=heat(p),cat=h.HI<27?'آمن':h.HI<32?'حذر':h.HI<41?'حذر شديد':h.HI<54?'خطر':'خطر شديد',sweat=h.Tw<26?'فعال':h.Tw<31?'ضعيف':'متوقف تقريباً';
+  return{big:[F(h.HI,0)+' °م','مؤشر الحرارة: '+cat],sev:Math.max(cl((h.HI-27)/30,0,1),h.Tw>=31?0.9:h.Tw>=28?0.65:0),note:h.Tw>=31?'الحرارة الرطبة تقترب من حد البقاء: الجسم لا يستطيع تبريد نفسه حتى في الظل.':`التبريد بالتعرق ${sweat}. ${h.Tn>=25?'الليالي فوق 25 °م تمنع تعافي الجسم.':''}`,
+  r:[['الحرارة الرطبة Tw',F(h.Tw,1),'°م (الحد ≈ 31–35)'],['تبريد العرق',sweat,''],['حرارة الليل في المدينة ≈',F(h.Tn,0),'°م'],['احتياج الماء ≈',F(cl(2+Math.max(0,h.HI-26)*0.18,2,12),1),'لتر/يوم'],['زيادة خطر الوفيات ≈','+'+F(Math.max(0,(p.T-30)*3)*(1+p.days/14),0)+'%',''],['زيادة الطلب على الكهرباء ≈','+'+F(Math.max(0,(p.T-25)*2.5),0)+'%','']]}},
+ curve:{x:'الرطوبة النسبية %',y:'مؤشر الحرارة °م',x0:5,x1:95,f:(x,p)=>heat({...p,rh:x}).HI,m:p=>p.rh,y0:20,ref:[54,'خطر شديد']},
+ init(){},
+ draw(c,W,H,t,dt,p,s,r){const h=heat(p),k=cl((h.HI-25)/35,0,1),y0=H*0.8,day=(s.e/10)%1,dl=0.5-0.5*cos(day*TAU),night=1-cl(dl*1.6,0,1);
+  c.fillStyle=LG(c,0,0,0,y0,[[0,mix(mix('#7cc0ee','#e05a3a',k),'#0d1424',night)],[1,mix(mix('#e4f4ff','#f7c08a',k),'#3a2a3a',night)]]);c.fillRect(0,0,W,y0);
+  const sx=lp(W*0.1,W*0.9,day),sy=H*0.62-sin(day*PI)*H*0.5;if(dl>0.05){c.fillStyle=RG(c,sx,sy,10,90+p.T*2,[[0,`rgba(255,240,170,${0.9*dl})`],[1,'rgba(255,150,60,0)']]);c.fillRect(0,0,W,y0);c.fillStyle=`rgba(255,248,210,${dl})`;c.beginPath();c.arc(sx,sy,24,0,TAU);c.fill()}
+  const dw=W*0.7,dh=H*0.62;c.strokeStyle=`rgba(255,120,60,${0.35+0.4*k})`;c.lineWidth=3;c.setLineDash([10,7]);c.beginPath();c.ellipse(W*0.48,y0,dw/2,dh,0,PI,TAU);c.stroke();c.setLineDash([]);
+  c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;for(let i=0;i<5;i++){const x=W*0.48+(i-2)*dw*0.16,yy=y0-dh*0.85+((t*30+i*25)%(dh*0.5));c.beginPath();c.moveTo(x,yy-14);c.lineTo(x,yy);c.lineTo(x-4,yy-5);c.moveTo(x,yy);c.lineTo(x+4,yy-5);c.stroke()}
+  tx(c,'قبة حرارية: هواء هابط يسخن بالانضغاط',W*0.48,y0-dh-12,{z:12});
+  const rr=rng(191);for(let x=W*0.16;x<W*0.8;x+=18+rr()*14){const bh=30+rr()*90;c.fillStyle=mix('#3a3f4a','#1a1d24',night);c.fillRect(x,y0-bh,16+rr()*10,bh);c.fillStyle=night>0.5?'rgba(255,200,110,.75)':'rgba(255,255,255,.15)';for(let yy=y0-bh+6;yy<y0-6;yy+=9)if(rr()<0.6)c.fillRect(x+4,yy,4,4)}
+  c.fillStyle='#2b2b2e';c.fillRect(0,y0,W,H-y0);c.fillStyle='rgba(200,220,255,.25)';for(let x=0;x<W;x+=30)c.fillRect(x+((t*20)%30),y0+(H-y0)*0.5,14,2);
+  c.strokeStyle=`rgba(255,255,255,${0.08+0.12*k})`;c.lineWidth=1.5;for(let i=0;i<8;i++){c.beginPath();for(let yy=y0;yy>y0-120;yy-=6)c.lineTo(W*0.12+i*W*0.1+sin(yy*0.08+t*4+i)*4,yy-((t*25)%6));c.stroke()}
+  const tx0=W-36,ty0=H*0.14,th=H*0.6;c.fillStyle='rgba(255,255,255,.9)';c.fillRect(tx0-7,ty0,14,th);c.beginPath();c.arc(tx0,ty0+th+8,13,0,TAU);c.fill();const fr=cl((p.T-20)/36,0,1);c.fillStyle=mix('#f4a261','#d00000',k);c.fillRect(tx0-4,ty0+th*(1-fr),8,th*fr+8);c.beginPath();c.arc(tx0,ty0+th+8,9,0,TAU);c.fill();tx(c,F(p.T,0)+'°',tx0-14,ty0+th*(1-fr),{a:'right',z:13});
+  const px=W*0.1,py=y0;const sk=h.Tw>=31?'#d00000':h.Tw>=26?'#f4a261':'#2a9d8f';c.fillStyle=sk;c.beginPath();c.arc(px,py-46,7,0,TAU);c.fill();c.fillRect(px-6,py-38,12,22);c.fillRect(px-5,py-16,4,16);c.fillRect(px+1,py-16,4,16);
+  c.fillStyle='#8ecae6';for(let i=0;i<3;i++){const dy=((t*30+i*12)%30);c.beginPath();c.arc(px+9,py-40+dy,1.8,0,TAU);c.fill()}
+  tx(c,h.Tw>=31?'التعرق لم يعد يبرّد':'التعرق يبرّد الجسم',px+16,py-60,{a:'left',z:11});
+  tx(c,`${night>0.5?'ليلاً':'نهاراً'} · اليوم ${Math.min(p.days,1+Math.floor(s.e/10))} من ${p.days}`,12,16,{a:'left',z:12})}
+};
+
+/* ───────── العاصفة الثلجية ───────── */
+const blz=p=>{const V=Math.max(p.w,5),WC=13.12+0.6215*p.T-11.37*V**0.16+0.3965*p.T*V**0.16,vis=cl(1/(0.25*p.S+0.02*Math.max(0,p.w-20)**1.2+0.05),0.02,10),acc=p.S*p.dur;return{WC,vis,acc,drift:acc/100*(1+p.w/40),load:acc/100*(100+p.w)}};
+S.blizzard={color:'#90a4ae',
+ params:[{k:'w',l:'سرعة الرياح',min:10,max:130,st:1,v:70,u:'كم/س'},{k:'S',l:'معدل تساقط الثلج',min:0,max:15,st:0.5,v:4,u:'سم/ساعة'},{k:'T',l:'درجة الحرارة',min:-45,max:0,st:1,v:-18,u:'°م'},{k:'dur',l:'مدة العاصفة',min:1,max:72,st:1,v:18,u:'ساعة'}],
+ presets:[['تساقط هادئ',{w:12,S:2,T:-4,dur:8}],['عاصفة ثلجية كلاسيكية',{w:65,S:4,T:-15,dur:24}],['إيران 1972',{w:60,S:8,T:-20,dur:72}],['بياض قطبي',{w:110,S:3,T:-40,dur:36}]],
+ calc(p){const b=blz(p),isB=p.w>=56&&b.vis<0.4,fb=b.WC>-28?'منخفض':b.WC>-40?'10–30 دقيقة':b.WC>-48?'5–10 دقائق':b.WC>-55?'2–5 دقائق':'أقل من دقيقتين';
+  return{big:[F(b.WC,0)+' °م','برودة الرياح المحسوسة'],sev:cl((-b.WC)/55*0.5+(1-b.vis/2)*0.3+b.acc/150*0.2,0,1),note:isB?'تنطبق شروط العاصفة الثلجية الرسمية: رياح ≥ 56 كم/س ورؤية < 400 م.':'لا تنطبق كل شروط العاصفة الثلجية الرسمية.',
+  r:[['مدى الرؤية',b.vis<1?F(b.vis*1000,0)+' م':F(b.vis,1)+' كم',''],['زمن قضمة الصقيع',fb,''],['تراكم الثلج',F(b.acc,0),'سم'],['ارتفاع الانجرافات ≈',F(b.drift,1),'م'],['حمل الثلج على السقف',F(b.load,0),'كغ/م²'],['يعادل ماءً',F(b.acc/10,1),'سم']]}},
+ curve:{x:'سرعة الرياح (كم/س)',y:'برودة الرياح °م',x0:5,x1:130,f:(x,p)=>blz({...p,w:x}).WC,m:p=>p.w,ref:[-28,'خطر قضمة الصقيع']},
+ init(s,W,H){const r=rng(211);s.P=[];for(let i=0;i<700;i++)s.P.push({x:r()*W,y:r()*H,z:0.5+r()*1.8})},
+ draw(c,W,H,t,dt,p,s,r){const b=blz(p),y0=H*0.78,hr=Math.min(p.dur,s.e*1.5),acc=p.S*hr,dpx=Math.min(H*0.2,acc*0.6*(1+p.w/80)),wo=cl(1-b.vis/1.5,0,0.88)*(0.85+0.15*sin(t*1.3));
+  c.fillStyle=LG(c,0,0,0,y0,[[0,'#7f8c99'],[1,'#d3dbe1']]);c.fillRect(0,0,W,y0);
+  ridge(c,W,y0-30,40,'#b5c1ca',221,y0);
+  c.fillStyle='#eef3f6';c.fillRect(0,y0,W,H-y0);
+  const hs=[W*0.22,W*0.52,W*0.8];for(const x of hs){house(c,x,y0,48,34,{col:'#6d4c41',roof:'#f4f7f9',win:'rgba(255,205,110,.9)'});}
+  for(let x=W*0.06;x<W;x+=W*0.11)pine(c,x,y0,34,'#2f4f43',-cl(p.w/130,0,1)*0.18+sin(t*3+x)*0.03*p.w/60);
+  c.save();c.translate(W*0.38,y0);c.fillStyle='#2a6f97';c.fillRect(-20,-14,40,10);c.fillRect(-12,-22,24,8);c.restore();
+  c.fillStyle='#fbfdfe';c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=6){let h=dpx*(0.55+0.25*sin(x*0.02));for(const hx2 of hs){const d=x-hx2;if(d>-60&&d<-20)h+=dpx*0.9*(1-Math.abs(d+40)/20)}c.lineTo(x,y0-h)}c.lineTo(W,H);c.fill();
+  const vx=-(p.w*4+10),vy=40+p.S*6;c.fillStyle='#fff';const n=Math.min(s.P.length,Math.round(120+p.S*45+p.w*2));for(let i=0;i<n;i++){const q=s.P[i];q.x+=vx*q.z*dt*0.6;q.y+=vy*q.z*dt*0.6;if(q.x<-5)q.x+=W+10;if(q.y>H)q.y-=H;c.globalAlpha=0.5+q.z*0.25;c.fillRect(q.x,q.y,q.z*1.6+(p.w>50?q.z*2:0),q.z*1.4)}c.globalAlpha=1;
+  c.fillStyle=`rgba(235,240,244,${wo})`;c.fillRect(0,0,W,H);
+  tx(c,`الساعة ${F(hr,0)} · تراكم ${F(acc,0)} سم`,12,16,{a:'left',z:13,c:'#123',sc:'rgba(255,255,255,.8)'});tx(c,`رؤية ${b.vis<1?F(b.vis*1000,0)+' م':F(b.vis,1)+' كم'}`,W-12,16,{a:'right',z:13,c:'#123',sc:'rgba(255,255,255,.8)'});
+  if(hr>=p.dur&&s.e>p.dur/1.5+4)s.e=0}
+};
+
+window.SIMS=S;window.EF={F,sci,cl};
+})();
+
+</script>
+<script>
+{
+const C=window.CONTENT,S=window.SIMS,{F}=window.EF;
+const order=['earthquake','volcano','tsunami','hurricane','tornado','aurora','flood','wildfire','landslide','avalanche','thunderstorm','drought','sandstorm','meteor','heatwave','blizzard'];
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const SEV=['منخفض','معتدل','مرتفع','شديد','كارثي'],SEVC=['#2a9d8f','#8ab17d','#e9c46a','#f4a261','#e63946'];
+const vals={};let cur=null,sim=null,st={},dp={},Rd=null,paused=false,speed=1,t=0,last=performance.now(),dirty=true;
+const cv=$('cv'),ctx=cv.getContext('2d'),cv2=$('cv2'),c2=cv2.getContext('2d');let W=0,H=0;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('rail').innerHTML=order.map(id=>`<button type="button" class="chip" data-id="${id}" style="--c:${S[id].color}" aria-pressed="false"><i></i>${esc(C[id].name)}</button>`).join('');
+const fmtV=(p,v)=>p.fmt?p.fmt(v):F(v,p.st<1?(p.st<0.1?2:1):0)+(p.u?' '+p.u:'');
+const discrete=p=>(p.max-p.min)/p.st<=4;
+function select(id,push){if(!S[id])id='earthquake';cur=id;sim=S[id];const c=C[id];
+ document.documentElement.style.setProperty('--ac',sim.color);
+ for(const b of document.querySelectorAll('.chip'))b.setAttribute('aria-pressed',b.dataset.id===id);
+ $('nm').textContent=$('nm2').textContent=$('knm').textContent=c.name;$('en').textContent=c.en;$('intro').textContent=$('kintro').textContent=c.intro;
+ if(!vals[id]){vals[id]={};sim.params.forEach(p=>vals[id][p.k]=p.v)}
+ dp={...vals[id]};
+ $('ctls').innerHTML=sim.params.map(p=>`<div class="ctl"><div class="row"><label for="p-${p.k}">${esc(p.l)}</label><output id="o-${p.k}"></output></div><input type="range" id="p-${p.k}" min="${p.min}" max="${p.max}" step="${p.st}" value="${vals[id][p.k]}"></div>`).join('');
+ sim.params.forEach(p=>{const el=$('p-'+p.k);el.addEventListener('input',()=>{vals[id][p.k]=+el.value;syncCtl(p);dirty=true})});
+ $('presets').innerHTML=sim.presets.map((p,i)=>`<button type="button" data-i="${i}">${esc(p[0])}</button>`).join('');
+ $('trig').textContent=sim.trig||'إعادة المشهد';
+ knowledge(c);st={e:0};resize(true);sim.params.forEach(syncCtl);dirty=true;
+ if(push&&location.hash!=='#'+id)history.replaceState(null,'','#'+id);
+ try{localStorage.setItem('ef-last',id)}catch(e){}}
+function syncCtl(p){const v=vals[cur][p.k],el=$('p-'+p.k);$('o-'+p.k).textContent=fmtV(p,v);el.style.setProperty('--p',((v-p.min)/(p.max-p.min)*100)+'%')}
+function knowledge(c){
+ $('steps').innerHTML=c.stages.map(s=>`<li><div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div></li>`).join('');
+ $('sci').innerHTML=c.sci.map(s=>`<div class="eq"><b>${esc(s[0])}</b><code>${esc(s[1])}</code><span>${esc(s[2])}</span></div>`).join('');
+ $('scT').textContent=c.scale.t;$('scale').innerHTML=`<thead><tr>${c.scale.h.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${c.scale.r.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+ $('safe').innerHTML=c.safe.map(s=>`<div class="safe"><h3>${esc(s[0])}</h3><ul>${s[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+ $('events').innerHTML=c.events.map(e=>`<div class="ev"><div class="y">${esc(e[0])}</div><b>${esc(e[1])}</b><p>${esc(e[2])}</p></div>`).join('');
+ $('facts').innerHTML=c.facts.map(f=>`<li>${esc(f)}</li>`).join('');
+ $('ctitle').textContent=sim.curve.y+' مقابل '+sim.curve.x}
+function update(){const p=vals[cur];let R;try{R=sim.calc(p)}catch(e){return}
+ $('bigv').textContent=R.big[0];$('bigl').textContent=R.big[1];$('note').textContent=R.note;
+ const lv=Math.max(0,Math.min(4,Math.floor(R.sev*4.999)));[...$('sev').children].forEach((i,k)=>i.style.background=k<=lv?SEVC[lv]:'');$('sevt').textContent=SEV[lv];
+ $('reads').innerHTML=R.r.map(r=>`<div class="rd"><div class="k">${esc(r[0])}</div><div class="x">${esc(r[1])}${r[2]?`<small>${esc(r[2])}</small>`:''}</div></div>`).join('');
+ if(!$('know').hidden)drawCurve()}
+function nice(a,b,n){const s=(b-a)/n,m=10**Math.floor(Math.log10(s)),f=s/m,st=(f<1.5?1:f<3?2:f<7?5:10)*m;const out=[];for(let v=Math.ceil(a/st)*st;v<=b+1e-9;v+=st)out.push(+v.toFixed(10));return out}
+function drawCurve(){const r=cv2.getBoundingClientRect(),dpr=devicePixelRatio||1,w=r.width,h=r.height;if(!w)return;cv2.width=w*dpr;cv2.height=h*dpr;c2.setTransform(dpr,0,0,dpr,0,0);c2.clearRect(0,0,w,h);
+ const sh=document.querySelector('.sheet'),ink=getComputedStyle(sh).color,mut=getComputedStyle($('ctitle')).color,ac=sim.color,ln=getComputedStyle(document.documentElement).getPropertyValue('--line').trim()||'#ccc';
+ const cu=sim.curve,p=vals[cur],N=120,xs=[],ys=[];for(let i=0;i<=N;i++){const x=cu.x0+(cu.x1-cu.x0)*i/N;let y;try{y=cu.f(x,p)}catch(e){y=NaN}xs.push(x);ys.push(y)}
+ const fin=ys.filter(Number.isFinite);let y0=cu.y0!=null?cu.y0:Math.min(...fin),y1=cu.y1!=null?cu.y1:Math.max(...fin);if(cu.ref&&cu.y1==null)y1=Math.max(y1,cu.ref[0]);if(cu.ref&&cu.y0==null)y0=Math.min(y0,cu.ref[0]);if(y1-y0<1e-6)y1=y0+1;const pad=(y1-y0)*0.06;if(cu.y1==null)y1+=pad;if(cu.y0==null)y0-=pad;
+ const L=44,Rm=14,T=10,B=34,X=x=>w-Rm-(x-cu.x0)/(cu.x1-cu.x0)*(w-L-Rm),Y=y=>T+(1-(y-y0)/(y1-y0))*(h-T-B);
+ c2.font='12px "IBM Plex Sans Arabic",sans-serif';c2.fillStyle=mut;c2.strokeStyle=mut;c2.globalAlpha=1;c2.lineWidth=1;
+ const yt=nice(y0,y1,4);c2.textAlign='left';c2.textBaseline='middle';yt.forEach(v=>{const yy=Y(v);c2.globalAlpha=.25;c2.beginPath();c2.moveTo(L,yy);c2.lineTo(w-Rm,yy);c2.stroke();c2.globalAlpha=1;c2.fillText(F(v,Math.abs(v)<10&&v%1?1:0),4,yy)});
+ const xt=nice(cu.x0,cu.x1,w<420?3:5);c2.textAlign='center';c2.textBaseline='top';xt.forEach(v=>c2.fillText(F(v,v%1?1:0),X(v),h-B+6));
+ c2.textAlign='right';c2.fillText(cu.x,w-Rm,h-14);
+ if(cu.ref){const yy=Y(cu.ref[0]);if(yy>T&&yy<h-B){c2.setLineDash([4,4]);c2.beginPath();c2.moveTo(L,yy);c2.lineTo(w-Rm,yy);c2.stroke();c2.setLineDash([]);c2.textAlign='left';c2.textBaseline='bottom';c2.fillText(cu.ref[1],L+4,yy-3)}}
+ c2.save();c2.beginPath();c2.rect(L,T,w-L-Rm,h-T-B);c2.clip();c2.strokeStyle=ac;c2.lineWidth=2.5;c2.beginPath();let on=false;xs.forEach((x,i)=>{const y=ys[i];if(!Number.isFinite(y)){on=false;return}on?c2.lineTo(X(x),Y(y)):c2.moveTo(X(x),Y(y));on=true});c2.stroke();c2.restore();
+ let mx=cu.m(p),my;try{my=cu.f(mx,p)}catch(e){}if(Number.isFinite(my)){mx=Math.max(cu.x0,Math.min(cu.x1,mx));const px=X(mx),py=Math.max(T,Math.min(h-B,Y(my)));c2.fillStyle=ac;c2.beginPath();c2.arc(px,py,6,0,7);c2.fill();c2.strokeStyle=getComputedStyle(sh).backgroundColor;c2.lineWidth=2;c2.stroke();
+  c2.fillStyle=ink;c2.font='600 13px "Readex Pro",sans-serif';c2.textAlign=px<w/2?'left':'right';c2.textBaseline='bottom';c2.fillText(F(my,Math.abs(my)<10?2:0),px+(px<w/2?10:-10),py-6)}}
+function resize(force){const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);const nw=Math.round(r.width),nh=Math.round(r.height);if(!nw||!nh)return;if(!force&&nw===W&&nh===H)return;W=nw;H=nh;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);const e=st.e||0;st={e:0};try{sim.init&&sim.init(st,W,H,dp)}catch(e2){}if(!force)st.e=0;dirty=true}
+const ro=new ResizeObserver(()=>resize(false));ro.observe($('view'));
+const ro2=new ResizeObserver(()=>{if(!$('know').hidden)drawCurve()});ro2.observe(cv2);
+function smooth(dt){let moving=false;const k=1-Math.exp(-dt*(RM?40:5));for(const p of sim.params){const v=vals[cur][p.k];if(discrete(p)){dp[p.k]=v;continue}const d=v-dp[p.k];if(Math.abs(d)>(p.max-p.min)*1e-4){dp[p.k]+=d*k;moving=true}else dp[p.k]=v}return moving}
+function vignette(){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.45,W/2,H/2,Math.hypot(W,H)*0.62);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.32)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+function frame(now){const real=Math.min(0.05,(now-last)/1000);last=now;if(dirty){update();dirty=false}
+ if(!paused&&W){const dt=real*speed;t+=dt;st.e=(st.e||0)+dt;if(smooth(real)||!Rd)Rd=sim.calc(dp);
+  try{ctx.save();sim.draw(ctx,W,H,t,dt,dp,st,Rd);ctx.restore();vignette();$('err').hidden=true}catch(e){ctx.restore();$('err').hidden=false;$('err').textContent='خطأ في الرسم: '+e.message}}
+ requestAnimationFrame(frame)}
+$('rail').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){select(b.dataset.id,true);Rd=null}});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const pr=sim.presets[+b.dataset.i][1];Object.assign(vals[cur],pr);sim.params.forEach(p=>{$('p-'+p.k).value=vals[cur][p.k];syncCtl(p)});trigger();dirty=true});
+function trigger(){st={e:0};try{sim.init&&sim.init(st,W,H,dp)}catch(e){}if(paused)togglePause()}
+$('trig').addEventListener('click',trigger);
+const PI_=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>`,PA_=$('pause').innerHTML;
+function togglePause(){paused=!paused;$('pause').innerHTML=paused?PI_:PA_;$('pause').setAttribute('aria-label',paused?'تشغيل':'إيقاف مؤقت');last=performance.now()}
+$('pause').addEventListener('click',togglePause);
+$('reset').addEventListener('click',()=>{sim.params.forEach(p=>{vals[cur][p.k]=p.v;$('p-'+p.k).value=p.v;syncCtl(p)});trigger();dirty=true});
+document.querySelectorAll('.spd [data-s]').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.s;document.querySelectorAll('.spd [data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+$('tog').addEventListener('click',()=>{const cl=$('app').classList.toggle('closed');try{localStorage.setItem('ef-closed',cl?'1':'')}catch(e){}});
+try{if(localStorage.getItem('ef-closed'))$('app').classList.add('closed')}catch(e){}
+const openK=()=>{$('know').hidden=false;$('know').scrollTop=0;requestAnimationFrame(drawCurve)},closeK=()=>{$('know').hidden=true};
+$('more').addEventListener('click',openK);$('more2').addEventListener('click',openK);$('kclose').addEventListener('click',closeK);
+$('know').addEventListener('click',e=>{if(e.target===$('know'))closeK()});
+$('fs').addEventListener('click',()=>{try{if(document.fullscreenElement)document.exitFullscreen();else{const p=$('app').requestFullscreen();p&&p.catch(()=>{})}}catch(e){}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('know').hidden){closeK();return}if(e.target.matches('input,button,textarea')||!$('know').hidden)return;if(e.code==='Space'){e.preventDefault();togglePause()}else if(e.key==='Enter')trigger()});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(S[h]&&h!==cur){select(h,false);Rd=null}});
+new MutationObserver(()=>{if(!$('know').hidden)drawCurve()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+let start=location.hash.slice(1);if(!S[start]){try{start=localStorage.getItem('ef-last')||''}catch(e){start=''}}
+select(S[start]?start:'earthquake',false);
+document.fonts&&document.fonts.ready.then(()=>{dirty=true});
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
